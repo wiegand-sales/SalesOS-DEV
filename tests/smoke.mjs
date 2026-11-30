@@ -122,7 +122,12 @@ await page.evaluate(`(function(){
   D.agent_stunden={z:[{employee_id:'e2',std:8,wv:11,err:2,mb:4,ne:5,gz_aus:400,gz_err:300,ein_ang:0,gz_ein:0},{employee_id:'e2',std:9,wv:39,err:18,mb:9,ne:12,gz_aus:2000,gz_err:1800,ein_ang:3,gz_ein:400},
       {employee_id:'e1',std:16,wv:37,err:11,mb:12,ne:14,gz_aus:1500,gz_err:1300,ein_ang:1,gz_ein:120}],tage:[{employee_id:'e1',n:1},{employee_id:'e2',n:1}],
     crm:[{employee_id:'e1',std:16,opt:7,nerf:2,nerf_oem:2,nm:null}],crm_neu_ab:null};
-  sb.rpc=function(name,args){return Promise.resolve({data:name==='telefonate_agent_stunden'?D.agent_stunden:name==='telefonate_daten'?D[args.p_art]:name==='telefonate_stunden'?{tage:1,stunden:[{std:9,wv:30,err:14,mb:9,ne:7,klingel_ne:33,gz_aus:1233,ein_ang:0,gz_ein:0},{std:15,wv:28,err:15,mb:7,ne:6,klingel_ne:34,gz_aus:2180,ein_ang:1,gz_ein:95}]}:[],error:null});};
+  // Abschnitt 11: je Mitarbeiter und Tag (letzte 3 Tage des Monats bis heute); e2 je Tag 100 Telefonate, e1 je Tag 60 → Team-Ø 80
+  var ds=telDates(telRange('monat')).slice(-3);D.agent_tage=[];
+  ds.forEach(function(t){D.agent_tage.push({employee_id:'e1',tag:t,wv:58,err:20,mb:15,ne:23,kl_sum:300,kl_n:10,gz_aus:3000,ein_ang:2,gz_ein:200});
+    D.agent_tage.push({employee_id:'e2',tag:t,wv:95,err:40,mb:25,ne:30,kl_sum:600,kl_n:20,gz_aus:6000,ein_ang:5,gz_ein:500});});
+  window.__ds=ds;
+  sb.rpc=function(name,args){return Promise.resolve({data:name==='telefonate_agent_tage'?D.agent_tage:name==='telefonate_agent_stunden'?D.agent_stunden:name==='telefonate_daten'?D[args.p_art]:name==='telefonate_stunden'?{tage:1,stunden:[{std:9,wv:30,err:14,mb:9,ne:7,klingel_ne:33,gz_aus:1233,ein_ang:0,gz_ein:0},{std:15,wv:28,err:15,mb:7,ne:6,klingel_ne:34,gz_aus:2180,ein_ang:1,gz_ein:95}]}:[],error:null});};
   TEL.cache={};
 })()`);
 await step("selectTelefonate()"); await page.waitForTimeout(400);
@@ -144,7 +149,16 @@ check('Telefonate 10.2: Optimiert 16–17 = 7 (11)', await page.evaluate("[].sli
 check('Telefonate 10.2: 3 schwächste Werte (niedrig bzw. hoch)', await page.evaluate("JSON.stringify(telSchwach3([5,1,3,2,4],false))==='{\"1\":1,\"2\":1,\"3\":1}'&&JSON.stringify(telSchwach3([5,1,null,2,4],true))==='{\"0\":1,\"3\":1,\"4\":1}'&&JSON.stringify(telSchwach3([1,2,3],false))==='{}'"));
 await step("telSetStK('er')"); await step("ddPick('telAgA','telPickAgA','E:e1')");
 check('Telefonate 10.2: bei einem Agent ausgeblendet (auch die Kennzahl-Auswahl)', await page.evaluate("!document.querySelector('#mainArea table')&&!document.getElementById('dd_telStK')"));
-await step("ddPick('telAgA','telPickAgA','T:')");
+// Abschnitt 11.3 Tag: Team-Ø-Rahmen je Stunde in der Personenansicht
+check('Telefonate 11.3: Person Tag mit Team-Ø-Rahmen und Legende', await page.evaluate("(function(){var sec=document.querySelectorAll('#mainArea section')[0];return sec.querySelectorAll('span[style*=\"1.5px dashed #8E8274\"]').length>=2&&sec.textContent.indexOf('Team-Ø je Agent')>=0&&sec.textContent.indexOf('über dem Team-Ø')>=0;})()"));
+// Abschnitt 11.2: Person Monat = eine Säule je Tag (max. 110 px), Team-Ø 80, e2 jeden Tag darüber
+await step("ddPick('telAgA','telPickAgA','E:e2')"); await step("telSetPer('monat')");
+check('Telefonate 11.2: Person Monat je Tag, Zeilen Team-Ø und Tag, alle Tage über dem Team-Ø', await page.evaluate("(function(){var sec=document.querySelectorAll('#mainArea section')[0],t=sec.textContent,n=window.__ds.length,cols=sec.querySelectorAll('div.tel-tip[style*=\"max-width:110px\"]');return cols.length===n&&t.indexOf(telN(100*n)+' Telefonate an '+n+' Tagen')>=0&&t.indexOf(n+' von '+n+' Tagen')>=0&&t.indexOf('Team-Ø')>=0&&cols[0].dataset.tip.indexOf('Team-Ø je Agent 80')>=0&&!sec.querySelector('table');})()"));
+// Abschnitt 11.1: Team Monat, Schalter Gesamt | Ø je Einsatztag, Zeile Einsatztage, Ø-Linie = alle Telefonate ÷ alle Einsatztage
+await step("ddPick('telAgA','telPickAgA','T:')"); await step("telSetAvg('et')");
+check('Telefonate 11.1: Ø je Einsatztag (Säule 301÷n, Ø-Linie 524÷2n, Zeile Einsatztage)', await page.evaluate("(function(){var sec=document.querySelectorAll('#mainArea section')[0],t=sec.textContent,n=window.__ds.length;return t.indexOf('Ø je Einsatztag')>=0&&t.indexOf('Einsatztage')>=0&&t.indexOf('Ø Telefonate Team · '+telN(524/(2*n)))>=0&&t.indexOf(telN(301/n))>=0&&!!sec.querySelector('table');})()"));
+await step("telSetAvg('ges')"); await step("telSetPer('tag')");
+check('Telefonate 11.1: Schalter nur bei Woche/Monat', await page.evaluate("document.querySelectorAll('#mainArea section')[0].firstElementChild.textContent.indexOf('Ø je Einsatztag')<0"));
 check('Telefonate: Eingehend „ohne Nummer“ sichtbar', await page.evaluate("document.getElementById('mainArea').textContent.indexOf('ohne Nummer')>=0"));
 await step("telToggle('a')");
 check('Telefonate: Box zuklappbar', await page.evaluate("!TEL.a&&document.getElementById('mainArea').textContent.indexOf('zum Aufklappen klicken')>=0"));
