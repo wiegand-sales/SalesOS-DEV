@@ -149,7 +149,7 @@ await step("ddPick('telAgA','telPickAgA','T:')");
 check('Telefonate: Eingehend „ohne Nummer“ sichtbar', await page.evaluate("document.getElementById('mainArea').textContent.indexOf('ohne Nummer')>=0"));
 await step("telToggle('a')");
 check('Telefonate: Box zuklappbar', await page.evaluate("!TEL.a&&document.getElementById('mainArea').textContent.indexOf('zum Aufklappen klicken')>=0"));
-for (const s of ["telToggle('a')", "telSetPer('monat')", "ddPick('telAgA','telPickAgA','T:VLC')", "ddPick('telAgA','telPickAgA','E:e1')", "telSetPer('woche')", "ddPick('telAgA','telPickAgA','T:')", "telSetHl('worst')", "telSetVper('jahr')", "telSetEper('wochen')", "telSetEper('monate')", "telSetDir('ein')", "telSetDir('aus')", "ddToggle('telVs')", "ddPick('telVs','telSetAtt','2')", "ddToggle('telAg')", "ddPick('telAg','telPickAgents','T:SE')", "ddPick('telAg','telPickAgents','E:e1')", "ddPick('telAg','telPickAgents','T:')", "selectSettingsSub('telefonate')"]) await step(s);
+for (const s of ["telToggle('a')", "telSetPer('monat')", "ddPick('telAgA','telPickAgA','T:VLC')", "ddPick('telAgA','telPickAgA','E:e1')", "telSetPer('woche')", "ddPick('telAgA','telPickAgA','T:')", "telSetVper('jahr')", "telSetEper('wochen')", "telSetEper('monate')", "telSetDir('ein')", "telSetDir('aus')", "ddToggle('telVs')", "ddPick('telVs','telSetAtt','2')", "ddToggle('telAg')", "ddPick('telAg','telPickAgents','T:SE')", "ddPick('telAg','telPickAgents','E:e1')", "ddPick('telAg','telPickAgents','T:')", "selectSettingsSub('telefonate')"]) await step(s);
 check('Telefonate: Einstellungen › Telefonate', await page.evaluate("settingsView==='telefonate'&&!!document.getElementById('tel-grenze')"));
 
 // 8) Paralleles Laden: alle Zeilen vollstaendig und ohne Doppelte

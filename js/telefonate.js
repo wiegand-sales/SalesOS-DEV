@@ -191,14 +191,14 @@ function telBoxAgenten(){var c=telCfg(),r=telRange(TEL.per);
   var items=[{head:'TEAMS'}].concat(['','OB','VLC','SR','SE'].map(function(t){return {v:'T:'+t,l:tn[t]};}),[{head:'AGENTS'}],telAgentenListe().map(function(e){return {v:'E:'+e.id,l:telVorname(e),role:telRolle(e)};}));
   var wahl=telDd('telAgA','Agents',ae?esc(telVorname(ae)):tn[TEL.aTeam]||'Team (alle)',items,ae?'E:'+ae.id:'T:'+TEL.aTeam,'telPickAgA',true);
   var rechts='<span style="font-size:11.5px;color:#9a948a;margin-right:4px">'+telRangeLabel(r)+' · '+(ae?esc(ae.name):TEL.aTeam?'Team '+tn[TEL.aTeam]:'alle aktiven Agents')+' · '+(TEL.per==='tag'?'ganzer Tag':ae?'Ø je Arbeitstag':TEL.per==='woche'?'ganze Woche':'ganzer Monat')+'</span>'
-    +(ae?'':telSeg([['top','Top'],['worst','Worst']],TEL.hl,'telSetHl'))+wahl+telSeg([['tag','Tag'],['woche','Woche'],['monat','Monat']],TEL.per,'telSetPer');
+    +wahl+telSeg([['tag','Tag'],['woche','Woche'],['monat','Monat']],TEL.per,'telSetPer');
   if(!TEL.a)return telBox('a','Telefonate je Mitarbeiter','',rechts,'');
   if(ae)return telBox('a','Telefonate je Mitarbeiter','',rechts,telAgentStunden(ae,r));
   var d=telGet('agenten',r);
   if(!d||d.fehler)return telBox('a','Telefonate je Mitarbeiter','',rechts,'<div style="background:#EFECE5;border-radius:14px;padding:12px 16px 14px">'+telLaedt(d,300)+'</div>');
   var dates=telDates(r),A=d.map(function(x){var e=telEmp(x.employee_id);return e&&e.active!==false?{e:e,x:x,tot:(+x.wv||0)+(+x.ein_ang||0)}:null;})
     .filter(function(a){return a&&a.tot>0&&(!TEL.aTeam||telTeam(a.e)===TEL.aTeam);});
-  A.sort(function(p,q){return q.tot-p.tot;});// Top/Worst sortiert nicht um, nur die Kästchen-Farben drehen sich (Abschnitt 9, Punkt 1)
+  A.sort(function(p,q){return q.tot-p.tot;});// Top/Worst-Umschalter seit 30.11.2026 entfernt (färbte nur Wahlv./CRM und N. err. Abw., die jetzt in der Tabelle stehen)
   if(!A.length)return telBox('a','Telefonate je Mitarbeiter','',rechts,'<div style="background:#EFECE5;border-radius:14px;padding:30px;text-align:center;font-size:12px;color:#9a948a">Keine Telefonate in diesem Zeitraum.</div>');
   var basis=A.filter(function(a){return a.x.wv>=c.minWv;}),sE=0,sW=0,sM=0;basis.forEach(function(a){sE+=a.x.err;sW+=a.x.wv;sM+=a.x.mb;});
   var avgE=telP(sE,sW),avgM=telP(sM,sW),unterAvg=basis.filter(function(a){return telP(a.x.err,a.x.wv)<avgE;}).length;
@@ -471,7 +471,6 @@ function renderTelefonate(){var ma=document.getElementById('mainArea');if(!ma)re
   var oc=ma.querySelector('.content'),st=oc?oc.scrollTop:0;ma.innerHTML=h;var nc=ma.querySelector('.content');if(nc&&st)nc.scrollTop=st;}
 function selectTelefonate(){view='telefonate';bannerViewMode='telefonate';resetBannerRotation();renderSidebar();renderMain();}
 function telToggle(k){TEL[k]=!TEL[k];renderTelefonate();}
-function telSetHl(v){TEL.hl=v;renderTelefonate();}
 function telPickAgA(v){v=String(v);if(v.indexOf('E:')===0){TEL.aEmp=v.slice(2);TEL.aTeam='';}else{TEL.aTeam=v.slice(2);TEL.aEmp='';}renderTelefonate();}
 function telSetPer(v){TEL.per=v;renderTelefonate();}
 function telSetVper(v){TEL.vper=v;renderTelefonate();}
