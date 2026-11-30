@@ -271,7 +271,7 @@ function telBoxAgenten(){var c=telCfg(),r=telRange(TEL.per);
   return telBox('a','Telefonate je Mitarbeiter','',rechts,s);}
 
 // ── Box 1, Abschnitt „Stunden je Mitarbeiter“ (Abschnitt 10.2): gleiche Agents und gleicher Zeitraum wie das Diagramm ──
-function telStdLabels(){return {g:'Gesamt',er:'Erreicht',mb:'Mailbox',ne:'Nicht erreicht',op:'Optimiert',nf:'Nicht erfolgreich',nm:'Nicht möglich'};}
+function telStdLabels(){return {g:'Gesamt',er:'Erreicht',mb:'Mailbox',ne:'Nicht erreicht',an:'Angenommen 800/831',op:'Optimiert',nf:'Nicht erfolgreich',nm:'Nicht möglich'};}
 function telF1(v){return (Math.round((+v||0)*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});}
 // Indizes der 3 schwächsten Werte (null = nicht gewertet); hoch = hoher Wert ist schwach
 function telSchwach3(vals,hoch){var ok=[];vals.forEach(function(v,i){if(v!=null&&isFinite(v))ok.push(i);});var o={};if(ok.length<=3)return o;
@@ -280,7 +280,7 @@ function telSetStK(v){TEL.stK=v;renderTelefonate();}
 // Kennzahl-Auswahl der Tabellen (Team und Person), im Kopf von Box 1 links neben „Agents“ (Abschnitt 12.4)
 function telStdK(r){var d=telGet('agent_stunden',r),nmOk=!!(d&&!d.fehler&&d.crm_neu_ab),K=TEL.stK||'er';return K==='nm'&&!nmOk?'er':K;}
 function telStdDd(r){var L=telStdLabels(),K=telStdK(r),d=telGet('agent_stunden',r),nmOk=!!(d&&!d.fehler&&d.crm_neu_ab);
-  var items=[{head:'3CX · TELEFONATE'},{v:'g',l:L.g},{v:'er',l:L.er},{v:'mb',l:L.mb},{v:'ne',l:L.ne},{head:'CRM · ERGEBNIS'},{v:'op',l:L.op},{v:'nf',l:L.nf},{v:'nm',l:nmOk?L.nm:'Nicht möglich · folgt'}];
+  var items=[{head:'3CX · TELEFONATE'},{v:'g',l:L.g},{v:'er',l:L.er},{v:'mb',l:L.mb},{v:'ne',l:L.ne},{v:'an',l:L.an},{head:'CRM · ERGEBNIS'},{v:'op',l:L.op},{v:'nf',l:L.nf},{v:'nm',l:nmOk?L.nm:'Nicht möglich · folgt'}];
   var dd=telDd('telStK','Kennzahl',esc(L[K]),items,K,'telSetStK',false);
   return nmOk?dd:dd.replace(/<div class="dd-opt" data-search="nicht möglich · folgt" onclick="[^"]*" style="/,'<div class="dd-opt" data-search="nicht möglich · folgt" aria-disabled="true" style="opacity:.45;pointer-events:none;');}
 // Stundenwerte je Zeile aus den Rohzeilen einer Zeile (z: Stunde → 3CX-Werte, k: Stunde → CRM-Ticks)
@@ -325,8 +325,12 @@ function telStdTabelle(R,o){var tag=o.tag,minW=tag?5:10,minE=3,L=telStdLabels(),
   if(!R.length)return s+'<div style="padding:20px;text-align:center;font-size:12px;color:#9a948a">Keine Telefonate in diesem Zeitraum.</div></div>';
   var crmK=K==='op'||K==='nf'||K==='nm',hochSchwach=K==='mb'||K==='ne'||K==='nf'||K==='nm',f=function(v,t){return tag?telN(v):telF1(v/t);};
   // je Stunde: Anzahl, Basis (Wahlversuche bzw. erreichte), Quote, gewertet?
-  var Wt=function(o2,su){var n=K==='g'?o2.wv:o2[K],b=K==='g'?su.wv:crmK?o2.er:o2.wv;return {n:n,b:b,q:b?n/b:null,ok:crmK?o2.er>=minE:o2.wv>=minW};};
-  var weak={};std.forEach(function(H){weak[H]=telSchwach3(R.map(function(x){if(crmK&&x.crmFehlt)return null;var w=Wt(x.h[H],x.s);if(!x.h[H].wv||!w.ok)return null;return K==='g'?w.n/x.tage:w.q;}),hochSchwach);});
+  // Gesamt und Angenommen zählen die angenommenen 800/831-Anrufe mit (30.11.2026)
+  var vk=K==='g'||K==='an',tot=function(o2){return o2.wv+o2.ein;};
+  var Wt=function(o2,su){if(K==='g')return {n:tot(o2),b:su.wv+su.ein,q:su.wv+su.ein?tot(o2)/(su.wv+su.ein):null,ok:tot(o2)>=minW};
+    if(K==='an')return {n:o2.ein,b:tot(o2),q:tot(o2)?o2.ein/tot(o2):null,ok:o2.ein>0};
+    var n=o2[K],b=crmK?o2.er:o2.wv;return {n:n,b:b,q:b?n/b:null,ok:crmK?o2.er>=minE:o2.wv>=minW};};
+  var weak={};std.forEach(function(H){weak[H]=telSchwach3(R.map(function(x){if(crmK&&x.crmFehlt)return null;var w=Wt(x.h[H],x.s);if(!(vk?tot(x.h[H]):x.h[H].wv)||!w.ok)return null;return K==='g'?w.n/x.tage:w.q;}),hochSchwach);});
   var th='box-sizing:border-box;padding:0 10px;height:46px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#7d776c;text-transform:uppercase;text-align:right;white-space:normal;background:#EFECE5;border-bottom:1px solid #DDD6CA;line-height:1.2;';
   var td='padding:0 6px;height:58px;text-align:right;border-bottom:1px solid #E6E1D8;vertical-align:middle;',rot='background:#F6DDD4;box-shadow:inset 0 0 0 1.5px #E3A08A;',strich='<span style="color:#C9C2B4">–</span>',SEP='border-left:1px solid #D8D2C6;';
   // Spalten: erste Spalte fest 150 px, alle 19 übrigen gleich breit; die Tabelle füllt die Box (Mindestbreite 1300 px, darunter waagerecht scrollen)
@@ -353,10 +357,10 @@ function telStdTabelle(R,o){var tag=o.tag,minW=tag?5:10,minE=3,L=telStdLabels(),
   var dz=function(c,w,first){return '<td style="'+td+(first?SEP:'')+(w?rot:'')+'">'+(c.t==null?strich:'<div style="font-size:13px;font-weight:'+(w?700:500)+';color:'+(w?'#C2553A':'#1d1c1a')+';line-height:1.2">'+c.t+'</div><div style="font-size:10.5px;color:'+(w?'#C2553A':'#9a948a')+';margin-top:2px;white-space:nowrap">'+c.u+'</div>')+'</td>';};
   R.forEach(function(x,i){var pos=i<R.length/2?'tb':'',hw=o.hinweisZeile?o.hinweisZeile(x):(o.hinweis||'');
     tab+='<tr style="background:'+(i%2?'#ECE9E3':'#F4F2ED')+'"><td style="'+td+'text-align:left;padding-left:14px"><div style="font-size:13.5px;font-weight:600;color:#1d1c1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+x.lab+'</div><div style="font-size:10.5px;color:#9a948a">'+x.sub+'</div></td>';
-    std.forEach(function(H){var o2=x.h[H];if(!o2.wv){tab+='<td style="'+td+'text-align:center;padding:0 3px">'+strich+'</td>';return;}
+    std.forEach(function(H){var o2=x.h[H];if(!(vk?tot(o2):o2.wv)){tab+='<td style="'+td+'text-align:center;padding:0 3px">'+strich+'</td>';return;}
       if(crmK&&x.crmFehlt){tab+='<td'+telTip(x.vn+' · '+hLab(H)+'\nCRM-Werte je Stunde erst ab '+(o.ticksAb?telDM(o.ticksAb):'Einführung der Ticks'),pos)+' style="'+td+'text-align:center;padding:0 3px;cursor:default">'+strich+'</td>';return;}
       var w=Wt(o2,x.s),sw=!!weak[H][i],q=w.q==null?'–':telP(w.n,w.b)+' %';
-      var tip=x.vn+' · '+hLab(H)+(tag?'':' · Ø je Arbeitstag ('+telN(x.tage)+' Tage)')+'\n'+(K==='g'?'Wahlversuche: '+f(o2.wv,x.tage)+' ('+q+' des Tages)':crmK?L[K]+': '+f(w.n,x.tage)+' bei '+f(w.b,x.tage)+' erreichten Gesprächen ('+q+')':L[K]+': '+f(w.n,x.tage)+' von '+f(w.b,x.tage)+' Wahlversuchen ('+q+')')+(crmK?hw:'')+(sw?'\nEiner der 3 schwächsten Werte dieser Stunde':'');
+      var tip=x.vn+' · '+hLab(H)+(tag?'':' · Ø je Arbeitstag ('+telN(x.tage)+' Tage)')+'\n'+(K==='g'?'Telefonate: '+f(w.n,x.tage)+' ('+q+' des Tages)\nWahlversuche '+f(o2.wv,x.tage)+' · angenommen 800/831 '+f(o2.ein,x.tage):K==='an'?'Angenommen 800/831: '+f(o2.ein,x.tage)+' von '+f(w.b,x.tage)+' Telefonaten ('+q+')':crmK?L[K]+': '+f(w.n,x.tage)+' bei '+f(w.b,x.tage)+' erreichten Gesprächen ('+q+')':L[K]+': '+f(w.n,x.tage)+' von '+f(w.b,x.tage)+' Wahlversuchen ('+q+')')+(crmK?hw:'')+(sw?'\nEiner der 3 schwächsten Werte dieser Stunde':'');
       tab+='<td'+telTip(tip,pos)+' style="'+td+'text-align:center;padding:0 3px;cursor:default;'+(sw?rot:'')+'"><div style="font-size:13px;font-weight:700;color:'+(sw?'#C2553A':'#1d1c1a')+'">'+f(w.n,x.tage)+(K==='g'?'':' <span style="font-weight:500;color:#9a948a">('+f(w.b,x.tage)+')</span>')+'</div><div style="font-size:11px;margin-top:2px;font-weight:'+(sw?700:500)+';color:'+(sw?'#C2553A':'#9a948a')+'">'+q+'</div></td>';});
     TS[i].forEach(function(c,j){tab+=dz(c,!!wT[j][i],j===0);});
     tab+='</tr>';});
@@ -364,8 +368,8 @@ function telStdTabelle(R,o){var tag=o.tag,minW=tag?5:10,minE=3,L=telStdLabels(),
   var tdS='padding:0 6px;height:58px;text-align:right;background:rgba(29,28,26,0.06);box-shadow:inset 0 2px 0 #3a3833;font-weight:700;',tdO='padding:0 6px;height:58px;text-align:right;background:rgba(29,28,26,0.03);border-top:1px solid #DDD6CA;font-weight:600;';
   var S={wv:0,err:0,mb:0,ne:0,ein:0,gz:0,gzE:0,op:0},hS=0;R.forEach(function(x){Object.keys(S).forEach(function(k){S[k]+=x.s[k];});hS+=x.hrs;});
   var zS='<tr><td style="'+tdS+'text-align:left;padding-left:14px">'+(o.sumSub?'<div style="font-size:13px;font-weight:700">'+o.sumLab+'</div><div style="font-size:10.5px;color:#7d776c;font-weight:500">'+o.sumSub+'</div>':o.sumLab)+'</td>',zO='<tr><td style="'+tdO+'text-align:left;padding-left:14px"><div style="font-size:13px;font-weight:700">'+o.avgLab+'</div><div style="font-size:10.5px;color:#9a948a;font-weight:500">'+o.avgSub+'</div></td>';
-  std.forEach(function(H){var n=0,b=0,nR=0,bR=0,akt=0;R.forEach(function(x){if(crmK&&x.crmFehlt)return;var o2=x.h[H],w=Wt(o2,x.s);if(o2.wv)akt++;n+=w.n/x.tage;b+=(K==='g'?o2.wv:w.b)/x.tage;nR+=w.n;bR+=K==='g'?S.wv:w.b;});
-    if(K==='g')bR=S.wv;
+  std.forEach(function(H){var n=0,b=0,nR=0,bR=0,akt=0;R.forEach(function(x){if(crmK&&x.crmFehlt)return;var o2=x.h[H],w=Wt(o2,x.s);if(vk?tot(o2):o2.wv)akt++;n+=w.n/x.tage;b+=(K==='g'?tot(o2):w.b)/x.tage;nR+=w.n;bR+=w.b;});
+    if(K==='g')bR=S.wv+S.ein;
     var q=bR?telP(nR,bR)+' %':'–',fz=function(v){return tag?telN(v):telF1(v);},dv=o.aktiv?akt:R.length;
     if(!akt){zS+='<td style="'+tdS+'text-align:center;padding:0 3px">'+strich+'</td>';zO+='<td style="'+tdO+'text-align:center;padding:0 3px">'+strich+'</td>';return;}
     zS+='<td style="'+tdS+'text-align:center;padding:0 3px"><div style="font-size:13px">'+fz(n)+(K==='g'?'':' <span style="font-weight:500;color:#7d776c">('+fz(b)+')</span>')+'</div><div style="font-size:11px;color:#7d776c">'+q+'</div></td>';

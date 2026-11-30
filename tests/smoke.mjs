@@ -152,6 +152,11 @@ check('Telefonate 10.2: „Nicht möglich“ ausgegraut bis Umstellung', await p
 await step("telSetStK('op')");
 check('Telefonate 10.2: Optimiert 16–17 = 7 (11)', await page.evaluate("[].slice.call(document.querySelectorAll('#mainArea td.tel-tip')).some(function(x){return (x.dataset.tip||'').indexOf('16–17')>=0&&x.textContent.indexOf('7 (11)')===0;})"));
 check('Telefonate 10.2: 3 schwächste Werte (niedrig bzw. hoch)', await page.evaluate("JSON.stringify(telSchwach3([5,1,3,2,4],false))==='{\"1\":1,\"2\":1,\"3\":1}'&&JSON.stringify(telSchwach3([5,1,null,2,4],true))==='{\"0\":1,\"3\":1,\"4\":1}'&&JSON.stringify(telSchwach3([1,2,3],false))==='{}'"));
+// Kennzahl „Angenommen 800/831“ und „Gesamt“ inkl. angenommener Anrufe (e2, 09–10: 39 Wahlversuche + 3 angenommen)
+await step("telSetStK('g')");
+check('Telefonate: Kennzahl Gesamt zählt angenommene 800/831 mit (09–10 = 42)', await page.evaluate("[].slice.call(document.querySelectorAll('#mainArea td.tel-tip')).some(function(x){var t=x.dataset.tip||'';return t.indexOf('09–10')>=0&&t.indexOf('Telefonate: 42')>=0&&x.textContent.indexOf('42')===0;})"));
+await step("telSetStK('an')");
+check('Telefonate: Kennzahl Angenommen 800/831 (09–10 = 3 (42), 7 %)', await page.evaluate("!!document.querySelector('#dd_telStK .dd-opt[data-search=\"angenommen 800/831\"]')&&[].slice.call(document.querySelectorAll('#mainArea td.tel-tip')).some(function(x){return (x.dataset.tip||'').indexOf('Angenommen 800/831: 3 von 42')>=0&&x.textContent.replace(/\\s+/g,' ').trim()==='3 (42)7 %';})"));
 await step("telSetStK('er')"); await step("ddPick('telAgA','telPickAgA','E:e1')");
 // Abschnitt 12: Person – Rahmen = eigener Ø der letzten Arbeitstage, unter dem Diagramm nur die Achse, darunter Tabelle je Arbeitstag
 check('Telefonate 12.1/12.2: Person Tag mit eigenem Stunden-Ø (Rahmen, Legende, Status), nur Achse „Uhrzeit“', await page.evaluate("(function(){var sec=document.querySelectorAll('#mainArea section')[0],t=sec.textContent,lab=Array.prototype.map.call(sec.querySelectorAll('span[style*=\"letter-spacing:.08em;text-transform:uppercase\"]'),function(x){return x.textContent;}).join('|');return sec.querySelectorAll('span[style*=\"1.5px dashed #8E8274\"]').length===2&&t.indexOf('Ø MA · 3 Arbeitstage')>=0&&t.indexOf('über dem eigenen Stunden-Ø')>=0&&lab==='Uhrzeit'&&t.indexOf('Team-Ø')<0;})()"));
