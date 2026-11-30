@@ -319,9 +319,10 @@ function telStundenAbschnitt(r,A){var tag=TEL.per==='tag',minW=tag?5:10,minE=3,L
   var weak={};std.forEach(function(H){weak[H]=telSchwach3(R.map(function(x){var w=Wt(x.h[H],x.s);if(!x.h[H].wv||!w.ok)return null;return K==='g'?w.n/x.tage:w.q;}),hochSchwach);});
   var th='box-sizing:border-box;padding:0 10px;height:46px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#7d776c;text-transform:uppercase;text-align:right;white-space:normal;background:#EFECE5;border-bottom:1px solid #DDD6CA;line-height:1.2;';
   var td='padding:0 6px;height:58px;text-align:right;border-bottom:1px solid #E6E1D8;vertical-align:middle;',rot='background:#F6DDD4;box-shadow:inset 0 0 0 1.5px #E3A08A;',strich='<span style="color:#C9C2B4">–</span>',SEP='border-left:1px solid #D8D2C6;';
-  var tab='<div style="overflow-x:auto"><table style="width:100%;min-width:1470px;table-layout:fixed;border-collapse:collapse;border-radius:12px;overflow:hidden"><thead><tr><th style="'+th+'text-align:left;padding-left:14px;width:150px">Mitarbeiter</th>';
-  std.forEach(function(H){tab+='<th style="'+th+'text-align:center;padding:0 3px;width:60px">'+(H<10?'0':'')+H+'–'+(H+1<10?'0':'')+(H+1)+'</th>';});
-  [['Wahlv.','/ Std.'],['Angen.','800/831'],['Err','/ Std.'],['Mailbox','/ Std.'],['Nerr.','/ Std.'],['G.Zeit','/ Std.'],['Opt.','/ Std.'],['Wahlv.','/ CRM'],['N. err.','Abw.']].forEach(function(x,i){tab+='<th style="'+th+(i?'':SEP)+'width:80px">'+x[0]+'<br>'+x[1]+'</th>';});
+  // Spalten (30.11.2026): Mitarbeiter fest 150 px, alle 19 übrigen gleich breit; die Tabelle füllt die Box (Mindestbreite 1300 px, darunter waagerecht scrollen)
+  var tab='<div style="overflow-x:auto"><table style="width:100%;min-width:1300px;table-layout:fixed;border-collapse:collapse;border-radius:12px;overflow:hidden"><thead><tr><th style="'+th+'text-align:left;padding-left:14px;width:150px">Mitarbeiter</th>';
+  std.forEach(function(H){tab+='<th style="'+th+'text-align:center;padding:0 3px">'+(H<10?'0':'')+H+'–'+(H+1<10?'0':'')+(H+1)+'</th>';});
+  [['Wahlv.','/ Std.'],['Angen.','800/831'],['Err','/ Std.'],['Mailbox','/ Std.'],['Nerr.','/ Std.'],['G.Zeit','/ Std.'],['Opt.','/ Std.'],['Wahlv.','/ CRM'],['N. err.','Abw.']].forEach(function(x,i){tab+='<th style="'+th+(i?'':SEP)+'">'+x[0]+'<br>'+x[1]+'</th>';});
   tab+='</tr></thead><tbody>';
   var hLab=function(H){return (H<10?'0':'')+H+'–'+(H+1<10?'0':'')+(H+1);};
   // Tagesspalten je Agent: [fett-Wert (Rang), Anzeige, Unterzeile, gewertet, hoch=schwach]
