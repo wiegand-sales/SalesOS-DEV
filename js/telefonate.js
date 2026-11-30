@@ -191,7 +191,7 @@ function telBoxAgenten(){var c=telCfg(),r=telRange(TEL.per);
   var items=[{head:'TEAMS'}].concat(['','OB','VLC','SR','SE'].map(function(t){return {v:'T:'+t,l:tn[t]};}),[{head:'AGENTS'}],telAgentenListe().map(function(e){return {v:'E:'+e.id,l:telVorname(e),role:telRolle(e)};}));
   var wahl=telDd('telAgA','Agents',ae?esc(telVorname(ae)):tn[TEL.aTeam]||'Team (alle)',items,ae?'E:'+ae.id:'T:'+TEL.aTeam,'telPickAgA',true);
   var rechts='<span style="font-size:11.5px;color:#9a948a;margin-right:4px">'+telRangeLabel(r)+' · '+(ae?esc(ae.name):TEL.aTeam?'Team '+tn[TEL.aTeam]:'alle aktiven Agents')+' · '+(TEL.per==='tag'?'ganzer Tag':ae?'Ø je Arbeitstag':TEL.per==='woche'?'ganze Woche':'ganzer Monat')+'</span>'
-    +wahl+telSeg([['tag','Tag'],['woche','Woche'],['monat','Monat']],TEL.per,'telSetPer');
+    +(ae?'':telStdDd(r))+wahl+telSeg([['tag','Tag'],['woche','Woche'],['monat','Monat']],TEL.per,'telSetPer');
   if(!TEL.a)return telBox('a','Telefonate je Mitarbeiter','',rechts,'');
   if(ae)return telBox('a','Telefonate je Mitarbeiter','',rechts,telAgentStunden(ae,r));
   var d=telGet('agenten',r);
@@ -232,8 +232,8 @@ function telBoxAgenten(){var c=telCfg(),r=telRange(TEL.per);
   s+=row('Wahlv. / Std.',22,A.map(function(a){return txt(a.hrs>0?telN(a.x.wv/a.hrs):'–','color:#9a948a;font-weight:600');}).join(''));
   s+='<div style="border-top:1px solid #DDD6CA;margin:8px 0 4px"></div>';
   s+=row('Agents',24,A.map(function(a){return '<span title="'+esc(a.e.name)+'" style="flex:1;min-width:0;text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;font-size:12px;color:#1d1c1a">'+esc(telVorname(a.e))+'</span>';}).join(''));
-  // Erreicht/Mailbox (10.1) sowie Wahlv. / CRM und N. err. Abw. (30.11.2026) stehen nur noch in der Tabelle „Stunden je Mitarbeiter“.
-  s+='</div></div><div style="font-size:11px;color:#9a948a;margin-top:10px">Mailbox = angenommen unter '+c.grenze+' s · Zahl im Balken = Ø Klingelzeit, bis der Agent auflegt (ohne weggedrückte) · Std. laut Wochenarbeitszeit</div>';
+  // Erreicht/Mailbox (10.1) sowie Wahlv. / CRM und N. err. Abw. (30.11.2026) stehen nur noch in der Tabelle darunter.
+  s+='</div></div>';
   s+=telStundenAbschnitt(r,A);
   return telBox('a','Telefonate je Mitarbeiter','',rechts,s);}
 
@@ -244,15 +244,16 @@ function telF1(v){return (Math.round((+v||0)*10)/10).toLocaleString('de-DE',{min
 function telSchwach3(vals,hoch){var ok=[];vals.forEach(function(v,i){if(v!=null&&isFinite(v))ok.push(i);});var o={};if(ok.length<=3)return o;
   ok.sort(function(a,b){return hoch?vals[b]-vals[a]:vals[a]-vals[b];});ok.slice(0,3).forEach(function(i){o[i]=1;});return o;}
 function telSetStK(v){TEL.stK=v;renderTelefonate();}
-function telStundenAbschnitt(r,A){var tag=TEL.per==='tag',minW=tag?5:10,minE=3,L=telStdLabels(),op=TEL.st!==false,K=TEL.stK||'er';
-  var d=op?telGet('agent_stunden',r):null,neu=(d&&!d.fehler&&d.crm_neu_ab)||null,nmOk=!!neu;if(K==='nm'&&!nmOk)K='er';
+// Kennzahl-Auswahl der Tabelle (steht seit 30.11.2026 oben im Kopf von Box 1, die Tabelle hat keine eigene Überschrift mehr)
+function telStdK(r){var d=telGet('agent_stunden',r),nmOk=!!(d&&!d.fehler&&d.crm_neu_ab),K=TEL.stK||'er';return K==='nm'&&!nmOk?'er':K;}
+function telStdDd(r){var L=telStdLabels(),K=telStdK(r),d=telGet('agent_stunden',r),nmOk=!!(d&&!d.fehler&&d.crm_neu_ab);
   var items=[{head:'3CX · TELEFONATE'},{v:'g',l:L.g},{v:'er',l:L.er},{v:'mb',l:L.mb},{v:'ne',l:L.ne},{head:'CRM · ERGEBNIS'},{v:'op',l:L.op},{v:'nf',l:L.nf},{v:'nm',l:nmOk?L.nm:'Nicht möglich · folgt'}];
   var dd=telDd('telStK','Kennzahl',esc(L[K]),items,K,'telSetStK',false);
-  if(!nmOk)dd=dd.replace(/<div class="dd-opt" data-search="nicht möglich · folgt" onclick="[^"]*" style="/,'<div class="dd-opt" data-search="nicht möglich · folgt" aria-disabled="true" style="opacity:.45;pointer-events:none;');
-  var s='<div style="margin-top:18px;border-top:1px solid #E4E0D6;padding-top:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">'
-    +'<button type="button" onclick="telToggle(\'st\')" style="all:unset;display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:0"><span aria-hidden="true" style="width:24px;height:24px;border-radius:7px;background:#F08566;color:#fff;display:grid;place-items:center;font-size:15px;font-weight:600;line-height:1;flex-shrink:0">'+(op?'−':'+')+'</span>'
-    +'<b style="font-size:13.5px">Stunden je Mitarbeiter</b><span style="font-size:11.5px;color:#9a948a">gleicher Zeitraum und Agents wie oben</span></button>'+(op?'<span style="margin-left:auto">'+dd+'</span>':'')+'</div>';
-  if(!op)return s+'</div>';
+  return nmOk?dd:dd.replace(/<div class="dd-opt" data-search="nicht möglich · folgt" onclick="[^"]*" style="/,'<div class="dd-opt" data-search="nicht möglich · folgt" aria-disabled="true" style="opacity:.45;pointer-events:none;');}
+// Tabelle direkt unter dem Diagramm, Abstand wie zwischen Diagramm und Kacheln in „Ausgehende Telefonate“ (14 px)
+function telStundenAbschnitt(r,A){var tag=TEL.per==='tag',minW=tag?5:10,minE=3,L=telStdLabels(),K=telStdK(r);
+  var d=telGet('agent_stunden',r),neu=(d&&!d.fehler&&d.crm_neu_ab)||null;
+  var s='<div style="margin-top:14px">';
   if(!d||d.fehler)return s+telLaedt(d,200)+'</div>';
   var Z={},T={},C={},dates=telDates(r),std=[8,9,10,11,12,13,14,15,16,17],vorUm=!neu||r.von<neu;
   (d.z||[]).forEach(function(x){var k=String(x.employee_id);(Z[k]=Z[k]||{})[x.std]=x;});
