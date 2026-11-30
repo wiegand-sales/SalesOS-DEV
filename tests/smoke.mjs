@@ -119,13 +119,30 @@ await page.evaluate(`(function(){
     eingang_kacheln:{n:7229,ang:2872,gruppen:[{g:'800',n:7103,ang:2845},{g:'831',n:126,ang:27}],kern:{n:6673,ang:2856},von:[{employee_id:'e1',n:130}],gespraech_avg:134,warte_ang_avg:11,warte_auflegen_avg:42,
       gewartet:{u15:584,m15_59:2873,ab60:900},verpasst:{n:4357,angerufen:1497,durch:805,kein:1962,unbekannt:93},ausser:{n:556,ang:16,ab17:330,fr14:176,we:30,vor8:20},heute:{n:69,ueber2:55}},
     heatmap:[{wd:1,std:9,n:1673,ok:619},{wd:5,std:12,n:303,ok:127},{wd:2,std:10,n:12,ok:3}]};
-  sb.rpc=function(name,args){return Promise.resolve({data:name==='telefonate_daten'?D[args.p_art]:name==='telefonate_stunden'?{tage:1,stunden:[{std:9,wv:30,err:14,mb:9,ne:7,klingel_ne:33,gz_aus:1233,ein_ang:0,gz_ein:0},{std:15,wv:28,err:15,mb:7,ne:6,klingel_ne:34,gz_aus:2180,ein_ang:1,gz_ein:95}]}:[],error:null});};
+  D.agent_stunden={z:[{employee_id:'e2',std:8,wv:11,err:2,mb:4,ne:5,gz_aus:400,gz_err:300,ein_ang:0,gz_ein:0},{employee_id:'e2',std:9,wv:39,err:18,mb:9,ne:12,gz_aus:2000,gz_err:1800,ein_ang:3,gz_ein:400},
+      {employee_id:'e1',std:16,wv:37,err:11,mb:12,ne:14,gz_aus:1500,gz_err:1300,ein_ang:1,gz_ein:120}],tage:[{employee_id:'e1',n:1},{employee_id:'e2',n:1}],
+    crm:[{employee_id:'e1',std:16,opt:7,nerf:2,nerf_oem:2,nm:null}],crm_neu_ab:null};
+  sb.rpc=function(name,args){return Promise.resolve({data:name==='telefonate_agent_stunden'?D.agent_stunden:name==='telefonate_daten'?D[args.p_art]:name==='telefonate_stunden'?{tage:1,stunden:[{std:9,wv:30,err:14,mb:9,ne:7,klingel_ne:33,gz_aus:1233,ein_ang:0,gz_ein:0},{std:15,wv:28,err:15,mb:7,ne:6,klingel_ne:34,gz_aus:2180,ein_ang:1,gz_ein:95}]}:[],error:null});};
   TEL.cache={};
 })()`);
 await step("selectTelefonate()"); await page.waitForTimeout(400);
 check('Telefonate: Ansicht und Banner-Folie 8', await page.evaluate("view==='telefonate'&&bannerViewMode==='telefonate'&&_bannerRotationOrder.indexOf('telefonate')===7&&document.getElementById('gBan').textContent.indexOf('Erstanruf')>=0"));
 check('Telefonate: vier Boxen', await page.evaluate("document.querySelectorAll('#mainArea section').length") === 4);
 check('Telefonate: Box 1 zählt Wahlversuche + angenommene (218+5=223, 279+22=301)', await page.evaluate("document.getElementById('mainArea').textContent.indexOf('301')>=0&&document.getElementById('mainArea').textContent.indexOf('223')>=0"));
+// Abschnitt 10: Zeilen unter dem Diagramm und Tabelle „Stunden je Mitarbeiter“
+check('Telefonate 10.1: Zeilen Gespr.-Zeit, Wahlv./Std., Agents, Wahlv./CRM, N. err. Abw. (ohne Erreicht/Mailbox)', await page.evaluate("Array.prototype.map.call(document.querySelectorAll('#mainArea section')[0].querySelectorAll('span[style*=\"letter-spacing:.08em;text-transform:uppercase\"]'),function(x){return x.textContent;}).join('|')") === 'Gespr.-Zeit|Wahlv. / Std.|Agents|Wahlv. / CRM|N. err. Abw.');
+check('Telefonate 10.2: Tabelle mit Σ Team und Ø je Agent', await page.evaluate("(function(){var t=document.getElementById('mainArea').textContent;return t.indexOf('Stunden je Mitarbeiter')>=0&&t.indexOf('Σ Team · 2 Agents')>=0&&t.indexOf('Ø je Agent')>=0;})()"));
+check('Telefonate 10.2: Erreicht 08–09 = 2 (11), 18 %', await page.evaluate("(function(){var c=[].slice.call(document.querySelectorAll('#mainArea td.tel-tip')).filter(function(x){return (x.dataset.tip||'').indexOf('08–09')>=0&&(x.dataset.tip||'').indexOf('Erreicht: 2 von 11')>=0;})[0];return !!c&&c.textContent.replace(/\\s+/g,' ').trim()==='2 (11)18 %';})()"));
+check('Telefonate 10.2: Breiten fest (150/60/80 px, table-layout fixed)', await page.evaluate("(function(){var t=document.querySelector('#mainArea table');if(!t)return false;var th=t.querySelectorAll('th');return getComputedStyle(t).tableLayout==='fixed'&&th.length===18&&th[0].style.width==='150px'&&th[1].style.width==='60px'&&th[11].style.width==='80px'&&th[0].style.boxSizing==='border-box';})()"));
+check('Telefonate 10.2: „Nicht möglich“ ausgegraut bis Umstellung', await page.evaluate("!!document.querySelector('#dd_telStK .dd-opt[aria-disabled=\"true\"]')"));
+await step("telSetStK('op')");
+check('Telefonate 10.2: Optimiert 16–17 = 7 (11)', await page.evaluate("[].slice.call(document.querySelectorAll('#mainArea td.tel-tip')).some(function(x){return (x.dataset.tip||'').indexOf('16–17')>=0&&x.textContent.indexOf('7 (11)')===0;})"));
+check('Telefonate 10.2: 3 schwächste Werte (niedrig bzw. hoch)', await page.evaluate("JSON.stringify(telSchwach3([5,1,3,2,4],false))==='{\"1\":1,\"2\":1,\"3\":1}'&&JSON.stringify(telSchwach3([5,1,null,2,4],true))==='{\"0\":1,\"3\":1,\"4\":1}'&&JSON.stringify(telSchwach3([1,2,3],false))==='{}'"));
+await step("telSetStK('er')"); await step("telToggle('st')");
+check('Telefonate 10.2: Abschnitt eigenständig zuklappbar', await page.evaluate("!TEL.st&&!document.querySelector('#mainArea table')&&TEL.a"));
+await step("telToggle('st')"); await step("ddPick('telAgA','telPickAgA','E:e1')");
+check('Telefonate 10.2: bei einem Agent ausgeblendet', await page.evaluate("document.getElementById('mainArea').textContent.indexOf('Stunden je Mitarbeiter')<0"));
+await step("ddPick('telAgA','telPickAgA','T:')");
 check('Telefonate: Eingehend „ohne Nummer“ sichtbar', await page.evaluate("document.getElementById('mainArea').textContent.indexOf('ohne Nummer')>=0"));
 await step("telToggle('a')");
 check('Telefonate: Box zuklappbar', await page.evaluate("!TEL.a&&document.getElementById('mainArea').textContent.indexOf('zum Aufklappen klicken')>=0"));
