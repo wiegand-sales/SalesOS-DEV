@@ -11,9 +11,10 @@
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'telefonie_dev_leser') then
-    create role telefonie_dev_leser login noinherit connection limit 2;
+    create role telefonie_dev_leser login noinherit connection limit 8;
   end if;
 end $$;
+alter role telefonie_dev_leser connection limit 8;   -- 30.11.2026: 2 reichten nicht, das DEV-Board fragt im Menü „Telefonate“ bis zu 6 Boxen gleichzeitig ab
 alter role telefonie_dev_leser set statement_timeout = '2min';
 grant usage on schema telefonie to telefonie_dev_leser;
 grant select on telefonie.tageszahlen_nebenstelle to telefonie_dev_leser;
