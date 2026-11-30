@@ -572,6 +572,11 @@ var _dshPlanCache={};
 // ── Dashboard-Kachel „Live“: eigene, ruhige Ansicht (Tag / Woche / Monat) aus den Board-Daten ──
 var DSH_LIVE='tag',DSH_LIVE_HL='top',DSH_LIVE_STAND=null;
 setInterval(dshLivePull,3*60*1000);
+// Menü „Telefonate“: alle 5 Minuten neu zeichnen, dabei holt telGet Zahlen, die älter als 5 Min. sind, frisch nach
+// (30.11.2026). Nicht bei verdecktem Tab und nicht, solange ein Auswahl-Panel offen ist.
+setInterval(function(){if(view!=='telefonate'||document.hidden)return;
+  if([].some.call(document.querySelectorAll('.dd-panel'),function(p){return p.style.display==='flex';}))return;
+  renderTelefonate();},5*60*1000+5000);
 
 // ══ Rollen & Rechte ══════════════════════════════════════════════════════════
 // Werte je Bereich und Rolle: 'E' = bearbeiten, 'S' = ansehen, '-' = kein Zugriff. Admins immer 'E'.
