@@ -39,7 +39,7 @@ function telParam(extra){var c=telCfg(),p={grenze:+c.grenze,fenster:+c.fenster};
 function telGet(art,r,extra){var p=telParam(extra),key=art+'|'+r.von+'|'+r.bis+'|'+JSON.stringify(p),c=TEL.cache[key];
   if(c&&(Date.now()-c.t<300000||c.laeuft))return c.err?{fehler:c.err}:c.d;
   TEL.cache[key]={t:Date.now(),laeuft:true,d:c?c.d:null};
-  (art==='stunden'?sb.rpc('telefonate_stunden',{p_von:r.von,p_bis:r.bis,p_param:p}):art==='agent_stunden'?sb.rpc('telefonate_agent_stunden',{p_von:r.von,p_bis:r.bis,p_param:p}):art==='agent_tage'?sb.rpc('telefonate_agent_tage',{p_von:r.von,p_bis:r.bis,p_param:p}):sb.rpc('telefonate_daten',{p_art:art,p_von:r.von,p_bis:r.bis,p_param:p})).then(function(res){
+  (art==='stunden'?sb.rpc('telefonate_stunden',{p_von:r.von,p_bis:r.bis,p_param:p}):art==='agent_stunden'?sb.rpc('telefonate_agent_stunden',{p_von:r.von,p_bis:r.bis,p_param:p}):art==='agent_tage'?sb.rpc('telefonate_agent_tage',{p_von:r.von,p_bis:r.bis,p_param:p}):art==='person'?sb.rpc('telefonate_person',{p_bis:r.bis,p_param:p}):sb.rpc('telefonate_daten',{p_art:art,p_von:r.von,p_bis:r.bis,p_param:p})).then(function(res){
     TEL.cache[key]={t:Date.now(),d:res.error?null:res.data,err:res.error?(res.error.message||'Fehler'):null};
     if(view==='telefonate')telRerender();
     else if(bannerViewMode==='telefonate'){var gb=document.getElementById('gBan');if(gb)gb.outerHTML=buildGlobalBannerHtml(gbVisible());}});
@@ -141,7 +141,8 @@ function telDd(id,lab,val,items,cur,fn,such){return ddSelectHtml(id,'',lab,items
 // Rangfarben: bester Wert dunkel, oberes Viertel taupe, unteres Viertel fast weiß, Rest hellgrau (umk = Worst: umgekehrt); null = ohne Farbe
 function telRang(vals,hoch,umk){var s0=(hoch?1:-1)*(umk?-1:1),ok=vals.filter(function(v){return v!=null;}).sort(function(p,q){return s0*(q-p);}),n=ok.length,q=Math.round(n/4);
   return function(v){if(v==null)return 'none';if(v===ok[0])return 'dark';if(q&&s0*(v-ok[q])>=0)return 'mid';if(q&&s0*(v-ok[n-q])<=0)return 'pale';return 'light';};}
-// Säule mit Team-Ø-Rahmen (Abschnitt 11.3): Rahmen 86 % gestrichelt #8E8274, Säule davor 58 %; Zahl über dem höheren Wert
+// Säule mit Rahmen dahinter (Rahmen 86 % gestrichelt #8E8274, Säule davor 58 %); Zahl über dem höheren Wert.
+// Seit Abschnitt 12.1 zeigt der Rahmen den eigenen Ø der Person (letzte 30 Arbeitstage), nicht mehr den Team-Ø.
 function telSaeule(o){var roh=0;o.seg.forEach(function(g){roh+=+g[0]||0;});var hb=100*o.tot/o.ax,ht=o.team>0?100*o.team/o.ax:0,top=Math.max(hb,ht),s='';
   s+='<div'+telTip(o.tip)+' style="flex:1;position:relative;height:100%;min-width:0;'+(o.mw?'max-width:'+o.mw+'px;':'')+'cursor:default">';
   if(ht>0)s+='<span style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:86%;height:'+ht.toFixed(2)+'%;box-sizing:border-box;border:1.5px dashed #8E8274;border-bottom:0;border-radius:4px 4px 0 0;background:#F7F5F0"></span>';
@@ -151,7 +152,7 @@ function telSaeule(o){var roh=0;o.seg.forEach(function(g){roh+=+g[0]||0;});var h
       +(i===3&&o.kl!=null&&px>=14?'<span style="box-sizing:border-box;height:20px;min-width:34px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;border:1px solid #C2B9AB;background:#DDD6CA;color:#3a3833;font-size:11px;font-weight:700">'+Math.round(o.kl)+' s</span>':'')+'</i>';});
   s+='</span></span>'+(o.tot>0?'<b style="position:absolute;left:0;right:0;text-align:center;bottom:calc('+top.toFixed(2)+'% + 3px);font-size:12px;font-weight:700">'+o.lab+'</b>':'')+'</div>';
   return s;}
-function telLegTeam(){return telLeg([{bg:'#5F574D',t:'Angenommen 800 / 831'},{bg:'#A89C8E',t:'Erreicht'},{bg:'#CBC2B5',t:'Mailbox'},{bg:'#E8E2D8',t:'Nicht erreicht'},{w:12,h:9,r:'2px 2px 0 0',css:'border:1.5px dashed #8E8274;border-bottom:0;box-sizing:border-box;background:#F7F5F0',t:'Team-Ø je Agent'}]);}
+function telLegRahmen(t){return telLeg([{bg:'#5F574D',t:'Angenommen 800 / 831'},{bg:'#A89C8E',t:'Erreicht'},{bg:'#CBC2B5',t:'Mailbox'},{bg:'#E8E2D8',t:'Nicht erreicht'},{w:12,h:9,r:'2px 2px 0 0',css:'border:1.5px dashed #8E8274;border-bottom:0;box-sizing:border-box;background:#F7F5F0',t:t}]);}
 // Agents für Team-Werte (Abschnitt 11: nur Agents, aktiv; KAL und SDC zählen nicht)
 function telIstAgent(e){return !!e&&e.active!==false&&isAgentEmp(e);}
 // Diagrammgerüst mit Achse; cols = HTML der Säulen
@@ -163,70 +164,54 @@ function telPersDiagramm(max,H,cols){var stp=telNice(max/7),ax=Math.ceil(max/stp
   return s+'<div style="position:absolute;inset:0;display:flex;gap:6px;align-items:flex-end;padding:0 4px">'+cols(ax)+'</div></div></div>';}
 function telPersRow(lab,hgt,cells){return '<div style="display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;height:'+hgt+'px"><span style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9a948a;white-space:nowrap">'+lab+'</span><div style="display:flex;gap:6px;padding:0 4px;min-width:0">'+cells+'</div></div>';}
 function telPersTxt(t,css,mw){return '<span style="flex:1;min-width:0;'+(mw?'max-width:'+mw+'px;':'')+'text-align:center;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;'+(css||'color:#1d1c1a')+'">'+t+'</span>';}
-function telPersChip(txt,st,mw){var h=telChip(txt,st);return mw?h.replace('style="','style="max-width:'+mw+'px;'):h;}
-
-// Einzelansicht Tag: eine Säule je Arbeitsstunde 8–18, dahinter Team-Ø je Agent der Stunde (Abschnitt 11.3)
-function telAgentStunden(e,r){var c=telCfg(),d=telGet('stunden',r,{employee_id:String(e.id)}),dT=telGet('agent_stunden',r),minQ=5,vn=telVorname(e);
-  var hull=function(x){return '<div style="background:#EFECE5;border-radius:14px;padding:12px 16px 14px">'+x+'</div>';};
-  if(!d||d.fehler)return hull(telLaedt(d,300));
-  var S={},sW=0,sE=0;(d.stunden||[]).forEach(function(x){S[x.std]=x;sW+=+x.wv||0;sE+=+x.err||0;});
-  // Team-Ø je Agent und Stunde: Telefonate aller Agents ÷ Agents mit Anrufen in der Stunde
-  var TO={};if(dT&&!dT.fehler){var acc={};(dT.z||[]).forEach(function(x){if(!telIstAgent(telEmp(x.employee_id)))return;var t=(+x.wv||0)+(+x.ein_ang||0);if(!t)return;var a=acc[x.std]=acc[x.std]||{t:0,n:0};a.t+=t;a.n++;});
-    Object.keys(acc).forEach(function(h){TO[h]=acc[h].t/acc[h].n;});}
-  var std=[8,9,10,11,12,13,14,15,16,17],H=300,Z=std.map(function(h){var x=S[h]||{wv:0,err:0,mb:0,ne:0,ein_ang:0,gz_aus:0,gz_ein:0,klingel_ne:null};
-    var wv=+x.wv||0;return {h:h,x:x,wv:wv,tot:wv+(+x.ein_ang||0),team:TO[h]||0,qE:wv>=minQ?telP(x.err,wv):null,qM:wv>=minQ?telP(x.mb,wv):null};});
-  if(!sW&&!Z.some(function(z){return z.tot>0;}))return hull('<div style="padding:30px;text-align:center;font-size:12px;color:#9a948a">Keine Telefonate von '+esc(vn)+' in diesem Zeitraum.</div>');
-  var max=0;Z.forEach(function(z){max=Math.max(max,z.tot,z.team);});
-  var fE=telRang(Z.map(function(z){return z.qE;}),true,false),fM=telRang(Z.map(function(z){return z.qM;}),false,false),best=null,ueb=0,mit=0;
-  Z.forEach(function(z){if(z.qE!=null&&(!best||z.qE>best.qE))best=z;if(z.tot>0&&z.team>0){mit++;if(z.tot>z.team)ueb++;}});
-  var kopf='<span><b>'+esc(e.name)+'</b> · '+telRangeLabel(r)+' · '+telN(sW)+' Wahlversuche · '+telP(sE,sW)+' % erreicht'+(mit?' · <b>'+ueb+' von '+mit+' Stunden</b> über dem Team-Ø':'')+(best?' · beste Stunde <b>'+best.h+'–'+(best.h+1)+' Uhr</b> ('+best.qE+' %)':'')+'</span>';
-  var s='<div style="display:flex;align-items:center;font-size:11.5px;color:#5f594e">'+kopf+telLegTeam()+'</div>';
-  s+=telPersDiagramm(max,H,function(ax){return Z.map(function(z){var x=z.x;
-    var tip=vn+' · '+z.h+'–'+(z.h+1)+' Uhr · '+telDM(r.von)+'\nTelefonate: '+telN(z.tot)+(z.team?' (Team-Ø je Agent '+telN(z.team)+')':'')+'\nangenommen 800 / 831: '+telN(x.ein_ang)+'\nerreicht: '+telN(x.err)+' ('+telP(x.err,z.wv)+' %)\nMailbox: '+telN(x.mb)+' ('+telP(x.mb,z.wv)+' %)'
-      +'\nnicht erreicht: '+telN(x.ne)+(x.klingel_ne!=null?' · Ø Klingeln '+Math.round(x.klingel_ne)+' s':'')+'\nGesprächszeit: '+telN(((+x.gz_aus||0)+(+x.gz_ein||0))/60)+' Min.';
-    return telSaeule({tot:z.tot,team:z.team,ax:ax,H:H,tip:tip,lab:telN(z.tot),kl:x.klingel_ne,seg:[[x.ein_ang,'#5F574D'],[x.err,'#A89C8E'],[x.mb,'#CBC2B5'],[x.ne,'#E8E2D8']]});}).join('');});
-  s+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:2px">';
-  s+=telPersRow('Gespr.-Zeit (Min.)',22,Z.map(function(z){var m=((+z.x.gz_aus||0)+(+z.x.gz_ein||0))/60;return telPersTxt(m?telN(m):'–');}).join(''));
-  s+=telPersRow('Wahlv.',22,Z.map(function(z){return telPersTxt(z.wv?telN(z.wv):'–','color:#9a948a;font-weight:600');}).join(''));
-  s+='<div style="border-top:1px solid #DDD6CA;margin:8px 0 4px"></div>';
-  s+=telPersRow('Uhrzeit',24,Z.map(function(z){return telPersTxt(z.h+'–'+(z.h+1),'font-size:12px;color:#1d1c1a');}).join(''));
-  s+=telPersRow('Erreicht',24,Z.map(function(z){return z.wv?telChip(telP(z.x.err,z.wv)+' %',fE(z.qE)):telChip('–','none');}).join(''));
-  s+=telPersRow('Mailbox',24,Z.map(function(z){return z.wv?telChip(telP(z.x.mb,z.wv)+' %',fM(z.qM)):telChip('–','none');}).join(''));
-  s+=telPersRow('Ø Klingeln',24,Z.map(function(z){return z.x.klingel_ne!=null?telChip(Math.round(z.x.klingel_ne)+' s','light'):telChip('–','none');}).join(''));
-  s+='</div><div style="font-size:11px;color:#9a948a;margin-top:10px">Mailbox = angenommen unter '+c.grenze+' s · Quoten ab '+minQ+' Wahlversuchen je Stunde · gestrichelter Rahmen = Team-Ø je Agent in dieser Stunde (Agents mit Anrufen) · Farben: beste Stunde dunkel bis schwächste fast weiß · Ø Klingeln = bis zum Auflegen durch den Agent</div>';
-  return hull(s);}
-
-// Einzelansicht Woche/Monat (Abschnitt 11.2): eine Säule je Tag mit Anrufen, Gesamtwerte des Tages, dahinter Team-Ø je Agent des Tages
 function telWd(ds){return ['So','Mo','Di','Mi','Do','Fr','Sa'][telD(ds).getDay()];}
-function telAgentTage(e,r){var c=telCfg(),dT=telGet('agent_tage',r),vn=telVorname(e),id=String(e.id),MW=110,minQ=10;
-  var hull=function(x){return '<div style="background:#EFECE5;border-radius:14px;padding:12px 16px 14px">'+x+'</div>';};
-  if(!dT||dT.fehler)return hull(telLaedt(dT,300));
-  var acc={},T=[];dT.forEach(function(x){var t=(+x.wv||0)+(+x.ein_ang||0);if(!t)return;
-    if(telIstAgent(telEmp(x.employee_id))){var a=acc[x.tag]=acc[x.tag]||{t:0,n:0};a.t+=t;a.n++;}
-    if(String(x.employee_id)===id)T.push(x);});
-  T.sort(function(p,q){return p.tag<q.tag?-1:1;});
-  if(!T.length)return hull('<div style="padding:30px;text-align:center;font-size:12px;color:#9a948a">Keine Telefonate von '+esc(vn)+' in diesem Zeitraum.</div>');
-  var H=300,sT=0,sW=0,sE=0,max=0,Z=T.map(function(x){var wv=+x.wv||0,tot=wv+(+x.ein_ang||0),a=acc[x.tag],team=a?a.t/a.n:0;sT+=tot;sW+=wv;sE+=+x.err||0;max=Math.max(max,tot,team);
-    var hrs=perfHoursForDates(e,[x.tag]);return {x:x,tag:x.tag,wv:wv,tot:tot,team:team,hrs:hrs,kl:x.kl_n?x.kl_sum/x.kl_n:null,qE:wv>=minQ?telP(x.err,wv):null,qM:wv>=minQ?telP(x.mb,wv):null};});
-  var fE=telRang(Z.map(function(z){return z.qE;}),true,false),fM=telRang(Z.map(function(z){return z.qM;}),false,false),best=null,ueb=0;
-  Z.forEach(function(z){if(z.qE!=null&&(!best||z.qE>best.qE))best=z;if(z.team>0&&z.tot>z.team)ueb++;});
-  var kopf='<span><b>'+esc(e.name)+'</b> · '+telRangeLabel(r)+' · '+telN(sT)+' Telefonate an '+Z.length+' Tagen · '+telP(sE,sW)+' % erreicht · <b>'+ueb+' von '+Z.length+' Tagen</b> über dem Team-Ø'+(best?' · bester Tag <b>'+telWd(best.tag)+' '+telDM(best.tag)+'</b> ('+best.qE+' %)':'')+'</span>';
-  var s='<div style="display:flex;align-items:center;font-size:11.5px;color:#5f594e">'+kopf+telLegTeam()+'</div>';
+// Letzte 30 Arbeitstage der Person bis gestern (heute läuft noch): Grundlage für Rahmen und Tagestabelle (Abschnitt 12)
+function telGestern(){var d=telD(telToday());return telDs(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1));}
+function telPersonDaten(e){var g=telGestern();return telGet('person',{von:g,bis:g},{employee_id:String(e.id),n:30});}
+// Eigener Ø: je Stunde (Summe über die Arbeitstage ÷ Anzahl) und je Tag (alle Telefonate ÷ Anzahl)
+function telPersOe(pd){var o={n:0,std:{},tag:0};if(!pd||pd.fehler)return o;o.n=(pd.tage||[]).length;if(!o.n)return o;var tot=0;
+  (pd.z||[]).forEach(function(x){var t=(+x.wv||0)+(+x.ein_ang||0);o.std[x.std]=(o.std[x.std]||0)+t;tot+=t;});
+  Object.keys(o.std).forEach(function(h){o.std[h]/=o.n;});o.tag=tot/o.n;return o;}
+function telPersHull(x){return '<div style="background:#EFECE5;border-radius:14px;padding:12px 16px 14px">'+x+'</div>';}
+
+// Person, Tag: eine Säule je Arbeitsstunde 8–18; Rahmen = eigener Stunden-Ø der letzten 30 Arbeitstage (12.1); darunter nur die Achse (12.2)
+function telAgentStunden(e,r){var d=telGet('stunden',r,{employee_id:String(e.id)}),pd=telPersonDaten(e),oe=telPersOe(pd),minQ=5,vn=telVorname(e),K=telStdK(r);
+  if(!d||d.fehler)return telPersHull(telLaedt(d,300));
+  var S={},sW=0,sE=0;(d.stunden||[]).forEach(function(x){S[x.std]=x;sW+=+x.wv||0;sE+=+x.err||0;});
+  var std=[8,9,10,11,12,13,14,15,16,17],H=300,Z=std.map(function(h){var x=S[h]||{wv:0,err:0,mb:0,ne:0,ein_ang:0,gz_aus:0,gz_ein:0,klingel_ne:null};
+    var wv=+x.wv||0;return {h:h,x:x,wv:wv,tot:wv+(+x.ein_ang||0),oe:oe.std[h]||0,qE:wv>=minQ?telP(x.err,wv):null};});
+  var tab=telPersonTabelle(e,pd,K);
+  if(!sW&&!Z.some(function(z){return z.tot>0;}))return telPersHull('<div style="padding:30px;text-align:center;font-size:12px;color:#9a948a">Keine Telefonate von '+esc(vn)+' an diesem Tag.</div>')+tab;
+  var max=0,best=null,ueb=0,mit=0;Z.forEach(function(z){max=Math.max(max,z.tot,z.oe);if(z.qE!=null&&(!best||z.qE>best.qE))best=z;if(z.tot>0){mit++;if(z.tot>z.oe)ueb++;}});
+  var lg='Ø '+esc(vn)+' · '+oe.n+' Arbeitstage';
+  var kopf='<span><b>'+esc(e.name)+'</b> · '+telRangeLabel(r)+' · '+telN(sW)+' Wahlversuche · '+telP(sE,sW)+' % erreicht'+(oe.n&&mit?' · <b>'+ueb+' von '+mit+' Stunden</b> über dem eigenen Stunden-Ø':'')+(best?' · beste Stunde <b>'+best.h+'–'+(best.h+1)+' Uhr</b> ('+best.qE+' %)':'')+'</span>';
+  var s='<div style="display:flex;align-items:center;font-size:11.5px;color:#5f594e">'+kopf+telLegRahmen(lg)+'</div>';
   s+=telPersDiagramm(max,H,function(ax){return Z.map(function(z){var x=z.x;
-    var tip=telWd(z.tag)+', '+telDM(z.tag)+' · '+e.name+'\nTelefonate: '+telN(z.tot)+(z.team?' (Team-Ø je Agent '+telN(z.team)+')':'')+'\nangenommen 800 / 831: '+telN(x.ein_ang)+'\nerreicht: '+telN(x.err)+' ('+telP(x.err,z.wv)+' %)\nMailbox: '+telN(x.mb)
+    var tip=vn+' · '+z.h+'–'+(z.h+1)+' Uhr · '+telDM(r.von)+'\nTelefonate: '+telN(z.tot)+(oe.n?' (Ø '+vn+' '+telF1(z.oe)+')':'')+'\nangenommen 800 / 831: '+telN(x.ein_ang)+'\nerreicht: '+telN(x.err)+' ('+telP(x.err,z.wv)+' %)\nMailbox: '+telN(x.mb)+' ('+telP(x.mb,z.wv)+' %)'
+      +'\nnicht erreicht: '+telN(x.ne)+(x.klingel_ne!=null?' · Ø Klingeln '+Math.round(x.klingel_ne)+' s':'')+'\nGesprächszeit: '+telN(((+x.gz_aus||0)+(+x.gz_ein||0))/60)+' Min.';
+    return telSaeule({tot:z.tot,team:z.oe,ax:ax,H:H,tip:tip,lab:telN(z.tot),kl:x.klingel_ne,seg:[[x.ein_ang,'#5F574D'],[x.err,'#A89C8E'],[x.mb,'#CBC2B5'],[x.ne,'#E8E2D8']]});}).join('');});
+  s+='<div style="margin-top:8px">'+telPersRow('Uhrzeit',24,Z.map(function(z){return telPersTxt(z.h+'–'+(z.h+1),'font-size:12px;color:#1d1c1a');}).join(''))+'</div>';
+  return telPersHull(s)+tab;}
+
+// Person, Woche/Monat: eine Säule je Tag mit Anrufen; Rahmen = eigener Ø je Arbeitstag der letzten 30 Arbeitstage (gleich hoch)
+function telAgentTage(e,r){var dT=telGet('agent_tage',r),pd=telPersonDaten(e),oe=telPersOe(pd),vn=telVorname(e),id=String(e.id),MW=110,K=telStdK(r);
+  if(!dT||dT.fehler)return telPersHull(telLaedt(dT,300));
+  var T=dT.filter(function(x){return String(x.employee_id)===id&&(+x.wv||0)+(+x.ein_ang||0)>0;}).sort(function(p,q){return p.tag<q.tag?-1:1;});
+  var tab=telPersonTabelle(e,pd,K);
+  if(!T.length)return telPersHull('<div style="padding:30px;text-align:center;font-size:12px;color:#9a948a">Keine Telefonate von '+esc(vn)+' in diesem Zeitraum.</div>')+tab;
+  var H=300,sT=0,sW=0,sE=0,max=oe.tag,Z=T.map(function(x){var wv=+x.wv||0,tot=wv+(+x.ein_ang||0);sT+=tot;sW+=wv;sE+=+x.err||0;max=Math.max(max,tot);
+    return {x:x,tag:x.tag,wv:wv,tot:tot,kl:x.kl_n?x.kl_sum/x.kl_n:null,qE:wv>=10?telP(x.err,wv):null};});
+  var best=null,ueb=0;Z.forEach(function(z){if(z.qE!=null&&(!best||z.qE>best.qE))best=z;if(oe.n&&z.tot>oe.tag)ueb++;});
+  var lg='Ø '+esc(vn)+' · '+oe.n+' Arbeitstage';
+  var kopf='<span><b>'+esc(e.name)+'</b> · '+telRangeLabel(r)+' · '+telN(sT)+' Telefonate an '+Z.length+' Tagen · '+telP(sE,sW)+' % erreicht'+(oe.n?' · <b>'+ueb+' von '+Z.length+' Tagen</b> über dem eigenen Ø von '+telN(oe.tag):'')+(best?' · bester Tag <b>'+telWd(best.tag)+' '+telDM(best.tag)+'</b> ('+best.qE+' %)':'')+'</span>';
+  var s='<div style="display:flex;align-items:center;font-size:11.5px;color:#5f594e">'+kopf+telLegRahmen(lg)+'</div>';
+  s+=telPersDiagramm(max,H,function(ax){return Z.map(function(z){var x=z.x;
+    var tip=telWd(z.tag)+', '+telDM(z.tag)+' · '+e.name+'\nTelefonate: '+telN(z.tot)+(oe.n?' (Ø '+vn+' '+telF1(oe.tag)+')':'')+'\nangenommen 800 / 831: '+telN(x.ein_ang)+'\nerreicht: '+telN(x.err)+' ('+telP(x.err,z.wv)+' %)\nMailbox: '+telN(x.mb)
       +'\nnicht erreicht: '+telN(x.ne)+(z.kl!=null?' · Ø Klingeln bis Auflegen '+Math.round(z.kl)+' s':'')+'\nGesprächszeit: '+telHM((+x.gz_aus||0)+(+x.gz_ein||0))+' h';
-    return telSaeule({tot:z.tot,team:z.team,ax:ax,H:H,tip:tip,lab:telN(z.tot),kl:null,mw:MW,seg:[[x.ein_ang,'#5F574D'],[x.err,'#A89C8E'],[x.mb,'#CBC2B5'],[x.ne,'#E8E2D8']]});}).join('');});
-  s+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:2px">';
-  s+=telPersRow('Gespr.-Zeit',22,Z.map(function(z){return telPersTxt(telHM((+z.x.gz_aus||0)+(+z.x.gz_ein||0)),'',MW);}).join(''));
-  s+=telPersRow('Wahlv. / Std.',22,Z.map(function(z){return telPersTxt(z.hrs>0?telN(z.wv/z.hrs):'–','color:#9a948a;font-weight:600',MW);}).join(''));
-  s+=telPersRow('Team-Ø',22,Z.map(function(z){return telPersTxt(z.team?telN(z.team):'–','color:#9a948a;font-weight:600',MW);}).join(''));
-  s+='<div style="border-top:1px solid #DDD6CA;margin:8px 0 4px"></div>';
-  s+=telPersRow('Tag',24,Z.map(function(z){return telPersTxt(telWd(z.tag)+' '+telD(z.tag).getDate()+'.','font-size:12px;color:#1d1c1a',MW);}).join(''));
-  s+=telPersRow('Erreicht',24,Z.map(function(z){return z.wv?telPersChip(telP(z.x.err,z.wv)+' %',fE(z.qE),MW):telPersChip('–','none',MW);}).join(''));
-  s+=telPersRow('Mailbox',24,Z.map(function(z){return z.wv?telPersChip(telP(z.x.mb,z.wv)+' %',fM(z.qM),MW):telPersChip('–','none',MW);}).join(''));
-  s+=telPersRow('Ø Klingeln',24,Z.map(function(z){return z.kl!=null?telPersChip(Math.round(z.kl)+' s','light',MW):telPersChip('–','none',MW);}).join(''));
-  s+='</div><div style="font-size:11px;color:#9a948a;margin-top:10px">Eine Säule je Tag mit Anrufen, Gesamtwerte des Tages · gestrichelter Rahmen = Team-Ø je Agent an diesem Tag (Agents mit Anrufen) · Farben Erreicht/Mailbox: dunkel = bester, fast weiß = schwächster Tag · Mailbox = angenommen unter '+c.grenze+' s</div>';
-  return hull(s);}
+    return telSaeule({tot:z.tot,team:oe.tag,ax:ax,H:H,tip:tip,lab:telN(z.tot),kl:null,mw:MW,seg:[[x.ein_ang,'#5F574D'],[x.err,'#A89C8E'],[x.mb,'#CBC2B5'],[x.ne,'#E8E2D8']]});}).join('');});
+  s+='<div style="margin-top:8px">'+telPersRow('Tag',24,Z.map(function(z){return telPersTxt(telWd(z.tag)+' '+telD(z.tag).getDate()+'.','font-size:12px;color:#1d1c1a',MW);}).join(''))+'</div>';
+  return telPersHull(s)+tab;}
+
 function telRolle(e){return e.phase==='Onboarding'?'OB':(e.role||'');}
 function telBoxAgenten(){var c=telCfg(),r=telRange(TEL.per);
   var tn={'':'Team (alle)',OB:'Onboarding',VLC:'VLC',SR:'SR',SE:'SE'},ae=TEL.aEmp?telEmp(TEL.aEmp):null;if(TEL.aEmp&&!ae)TEL.aEmp='';
@@ -235,7 +220,7 @@ function telBoxAgenten(){var c=telCfg(),r=telRange(TEL.per);
   // Abschnitt 11.1: Woche/Monat in der Teamansicht wahlweise Gesamtwerte oder Ø je Einsatztag (Tag mit mindestens einem Anruf)
   var tag=TEL.per==='tag',mitET=!ae&&!tag,et=mitET&&TEL.avg==='et',modus=et?'Ø je Einsatztag':'Gesamtwerte';
   var rechts='<span style="font-size:11.5px;color:#9a948a;margin-right:4px">'+telRangeLabel(r)+' · '+(ae?esc(ae.name):TEL.aTeam?'Team '+tn[TEL.aTeam]:'alle aktiven Agents')+' · '+(ae?(tag?'je Stunde':'je Tag'):modus)+'</span>'
-    +(ae?'':telStdDd(r))+wahl+telSeg([['tag','Tag'],['woche','Woche'],['monat','Monat']],TEL.per,'telSetPer')+(mitET?telSeg([['ges','Gesamt'],['et','Ø je Einsatztag']],et?'et':'ges','telSetAvg'):'');
+    +telStdDd(r)+wahl+telSeg([['tag','Tag'],['woche','Woche'],['monat','Monat']],TEL.per,'telSetPer')+(mitET?telSeg([['ges','Gesamt'],['et','Ø je Einsatztag']],et?'et':'ges','telSetAvg'):'');
   if(!TEL.a)return telBox('a','Telefonate je Mitarbeiter','',rechts,'');
   if(ae)return telBox('a','Telefonate je Mitarbeiter','',rechts,tag?telAgentStunden(ae,r):telAgentTage(ae,r));
   var d=telGet('agenten',r),dT=tag?null:telGet('agent_tage',r),fehlt=!d||d.fehler?d:(!tag&&(!dT||dT.fehler))?dT:false;
@@ -292,41 +277,65 @@ function telF1(v){return (Math.round((+v||0)*10)/10).toLocaleString('de-DE',{min
 function telSchwach3(vals,hoch){var ok=[];vals.forEach(function(v,i){if(v!=null&&isFinite(v))ok.push(i);});var o={};if(ok.length<=3)return o;
   ok.sort(function(a,b){return hoch?vals[b]-vals[a]:vals[a]-vals[b];});ok.slice(0,3).forEach(function(i){o[i]=1;});return o;}
 function telSetStK(v){TEL.stK=v;renderTelefonate();}
-// Kennzahl-Auswahl der Tabelle (steht seit 30.11.2026 oben im Kopf von Box 1, die Tabelle hat keine eigene Überschrift mehr)
+// Kennzahl-Auswahl der Tabellen (Team und Person), im Kopf von Box 1 links neben „Agents“ (Abschnitt 12.4)
 function telStdK(r){var d=telGet('agent_stunden',r),nmOk=!!(d&&!d.fehler&&d.crm_neu_ab),K=TEL.stK||'er';return K==='nm'&&!nmOk?'er':K;}
 function telStdDd(r){var L=telStdLabels(),K=telStdK(r),d=telGet('agent_stunden',r),nmOk=!!(d&&!d.fehler&&d.crm_neu_ab);
   var items=[{head:'3CX · TELEFONATE'},{v:'g',l:L.g},{v:'er',l:L.er},{v:'mb',l:L.mb},{v:'ne',l:L.ne},{head:'CRM · ERGEBNIS'},{v:'op',l:L.op},{v:'nf',l:L.nf},{v:'nm',l:nmOk?L.nm:'Nicht möglich · folgt'}];
   var dd=telDd('telStK','Kennzahl',esc(L[K]),items,K,'telSetStK',false);
   return nmOk?dd:dd.replace(/<div class="dd-opt" data-search="nicht möglich · folgt" onclick="[^"]*" style="/,'<div class="dd-opt" data-search="nicht möglich · folgt" aria-disabled="true" style="opacity:.45;pointer-events:none;');}
-// Tabelle direkt unter dem Diagramm, Abstand wie zwischen Diagramm und Kacheln in „Ausgehende Telefonate“ (14 px)
-function telStundenAbschnitt(r,A){var tag=TEL.per==='tag',minW=tag?5:10,minE=3,L=telStdLabels(),K=telStdK(r);
-  var d=telGet('agent_stunden',r),neu=(d&&!d.fehler&&d.crm_neu_ab)||null;
-  var s='<div style="margin-top:14px">';
-  if(!d||d.fehler)return s+telLaedt(d,200)+'</div>';
-  var Z={},T={},C={},dates=telDates(r),std=[8,9,10,11,12,13,14,15,16,17],vorUm=!neu||r.von<neu;
+// Stundenwerte je Zeile aus den Rohzeilen einer Zeile (z: Stunde → 3CX-Werte, k: Stunde → CRM-Ticks)
+function telStdZeile(z,k){var std=[8,9,10,11,12,13,14,15,16,17],h={},su={wv:0,err:0,mb:0,ne:0,ein:0,gz:0,gzE:0,op:0};
+  std.forEach(function(H){var x=z[H]||{},y=k[H]||{},o={wv:+x.wv||0,er:+x.err||0,mb:+x.mb||0,ne:+x.ne||0,ein:+x.ein_ang||0,op:+y.opt||0,nf:+y.nerf||0,nm:+y.nm||0};h[H]=o;
+    su.wv+=o.wv;su.err+=o.er;su.mb+=o.mb;su.ne+=o.ne;su.ein+=o.ein;su.op+=o.op;su.gz+=(+x.gz_aus||0)+(+x.gz_ein||0);su.gzE+=+x.gz_err||0;});
+  return {h:h,s:su};}
+// Team: eine Zeile je Agent (gleiche Agents und gleicher Zeitraum wie das Diagramm)
+function telStundenAbschnitt(r,A){var tag=TEL.per==='tag',K=telStdK(r),d=telGet('agent_stunden',r),neu=(d&&!d.fehler&&d.crm_neu_ab)||null;
+  if(!d||d.fehler)return '<div style="margin-top:10px">'+telLaedt(d,200)+'</div>';
+  var Z={},T={},C={},dates=telDates(r);
   (d.z||[]).forEach(function(x){var k=String(x.employee_id);(Z[k]=Z[k]||{})[x.std]=x;});
   (d.tage||[]).forEach(function(x){T[String(x.employee_id)]=+x.n||0;});
   (d.crm||[]).forEach(function(x){var k=String(x.employee_id);(C[k]=C[k]||{})[x.std]=x;});
-  var R=A.map(function(a){var id=String(a.e.id),z=Z[id]||{},k=C[id]||{},h={},su={wv:0,err:0,mb:0,ne:0,ein:0,gz:0,gzE:0,op:0};
-    std.forEach(function(H){var x=z[H]||{},y=k[H]||{},o={wv:+x.wv||0,er:+x.err||0,mb:+x.mb||0,ne:+x.ne||0,ein:+x.ein_ang||0,op:+y.opt||0,nf:+y.nerf||0,nm:+y.nm||0};h[H]=o;
-      su.wv+=o.wv;su.err+=o.er;su.mb+=o.mb;su.ne+=o.ne;su.ein+=o.ein;su.op+=o.op;su.gz+=(+x.gz_aus||0)+(+x.gz_ein||0);su.gzE+=+x.gz_err||0;});
-    return {e:a.e,h:h,s:su,hrs:a.hrs!=null?a.hrs:perfHoursForDates(a.e,dates),tage:tag?1:Math.max(1,T[id]||0)};});
+  var zl=function(x){return (Math.round(x*10)/10).toLocaleString('de-DE');};
+  var R=A.map(function(a){var id=String(a.e.id),w=telStdZeile(Z[id]||{},C[id]||{}),hrs=a.hrs!=null?a.hrs:perfHoursForDates(a.e,dates);
+    return {h:w.h,s:w.s,hrs:hrs,tage:tag?1:Math.max(1,T[id]||0),k:telCrm(a.e,r),vn:telVorname(a.e),lab:esc(a.e.name),sub:esc(telRolle(a.e))+' · '+zl(hrs)+' Std.'};});
   R.sort(function(p,q){return q.s.wv-p.s.wv;});
+  var vorUm=!neu||r.von<neu;
+  return telStdTabelle(R,{tag:tag,K:K,kopf:'Mitarbeiter',sumLab:'Σ Team · '+R.length+' Agents',avgLab:'Ø je Agent',avgSub:'aktive Agents der Stunde',aktiv:true,
+    hinweis:K==='nf'&&vorUm?'\nvor Umstellung nur OEM':K==='nm'&&vorUm?'\nvor Umstellung ('+telDM(neu)+') keine Werte':'',
+    notiz:(tag?'':'Stundenwerte = Ø je Arbeitstag, Tagesspalten = ganzer Zeitraum · ')+'Std. laut Wochenarbeitszeit'});}
+// Person (Abschnitt 12.3): eine Zeile je Arbeitstag der letzten 30 Arbeitstage, neuester oben; unabhängig von Tag/Woche/Monat
+function telPersonTabelle(e,pd,K){
+  if(!pd||pd.fehler)return '<div style="margin-top:10px">'+telLaedt(pd,200)+'</div>';
+  var tage=(pd.tage||[]).map(String);if(!tage.length)return '';
+  var Z={},C={},P={},ab=pd.ticks_ab||null,neu=pd.crm_neu_ab||null;
+  (pd.z||[]).forEach(function(x){(Z[x.tag]=Z[x.tag]||{})[x.std]=x;});
+  (pd.crm||[]).forEach(function(x){(C[x.tag]=C[x.tag]||{})[x.std]=x;});
+  ((performance&&performance[e.id])||[]).forEach(function(p){P[p.date]=p;});
+  var R=tage.map(function(t){var w=telStdZeile(Z[t]||{},C[t]||{}),p=P[t];
+    w.s.op=p?(+p.optGesamt||0):w.s.op;// OPT./Std. aus gesamt_optimierungen (für alle Tage da)
+    return {h:w.h,s:w.s,hrs:perfHoursForDates(e,[t]),tage:1,k:telCrm(e,{von:t,bis:t}),vn:telWd(t)+' '+telDM(t),lab:telWd(t)+' '+telDM(t),sub:telN(w.s.wv+w.s.ein)+' Telefonate',
+      crmFehlt:!ab||t<ab,vorUm:!neu||t<neu};});
+  var von=tage[tage.length-1],bis=tage[0];
+  return telStdTabelle(R,{tag:true,K:K,kopf:'Tag',sumLab:'Σ '+R.length+' Arbeitstage',sumSub:telDM(von)+' bis '+telDM(bis),avgLab:'Ø je Tag',avgSub:'Summe ÷ '+R.length+' Arbeitstage',aktiv:false,
+    hinweisZeile:function(x){return K==='nf'&&x.vorUm?'\nvor Umstellung nur OEM':K==='nm'&&x.vorUm?'\nvor Umstellung keine Werte':'';},
+    ticksAb:ab,notiz:'Zeilen = letzte '+R.length+' Arbeitstage (Tage mit Anrufen, ohne heute), neuester oben · Std. je Tag laut Wochenarbeitszeit · OPT./Std. aus den CRM-Tageswerten (gesamt_optimierungen); Optimiert / Nicht erfolgreich je Stunde nur, wo CRM-Ticks vorliegen'+(ab?' (ab '+telDM(ab)+')':'')});}
+// Gemeinsame Tabelle (Abschnitt 10.2/12.3): Stunden 08–18 je Kennzahl, Tagesspalten, Hervorhebung, Fußzeilen Σ und Ø
+function telStdTabelle(R,o){var tag=o.tag,minW=tag?5:10,minE=3,L=telStdLabels(),K=o.K,std=[8,9,10,11,12,13,14,15,16,17];
+  var s='<div style="margin-top:10px">';
   if(!R.length)return s+'<div style="padding:20px;text-align:center;font-size:12px;color:#9a948a">Keine Telefonate in diesem Zeitraum.</div></div>';
   var crmK=K==='op'||K==='nf'||K==='nm',hochSchwach=K==='mb'||K==='ne'||K==='nf'||K==='nm',f=function(v,t){return tag?telN(v):telF1(v/t);};
   // je Stunde: Anzahl, Basis (Wahlversuche bzw. erreichte), Quote, gewertet?
-  var Wt=function(o,su){var n=K==='g'?o.wv:o[K],b=K==='g'?su.wv:crmK?o.er:o.wv;return {n:n,b:b,q:b?n/b:null,ok:crmK?o.er>=minE:o.wv>=minW};};
-  var weak={};std.forEach(function(H){weak[H]=telSchwach3(R.map(function(x){var w=Wt(x.h[H],x.s);if(!x.h[H].wv||!w.ok)return null;return K==='g'?w.n/x.tage:w.q;}),hochSchwach);});
+  var Wt=function(o2,su){var n=K==='g'?o2.wv:o2[K],b=K==='g'?su.wv:crmK?o2.er:o2.wv;return {n:n,b:b,q:b?n/b:null,ok:crmK?o2.er>=minE:o2.wv>=minW};};
+  var weak={};std.forEach(function(H){weak[H]=telSchwach3(R.map(function(x){if(crmK&&x.crmFehlt)return null;var w=Wt(x.h[H],x.s);if(!x.h[H].wv||!w.ok)return null;return K==='g'?w.n/x.tage:w.q;}),hochSchwach);});
   var th='box-sizing:border-box;padding:0 10px;height:46px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#7d776c;text-transform:uppercase;text-align:right;white-space:normal;background:#EFECE5;border-bottom:1px solid #DDD6CA;line-height:1.2;';
   var td='padding:0 6px;height:58px;text-align:right;border-bottom:1px solid #E6E1D8;vertical-align:middle;',rot='background:#F6DDD4;box-shadow:inset 0 0 0 1.5px #E3A08A;',strich='<span style="color:#C9C2B4">–</span>',SEP='border-left:1px solid #D8D2C6;';
-  // Spalten (30.11.2026): Mitarbeiter fest 150 px, alle 19 übrigen gleich breit; die Tabelle füllt die Box (Mindestbreite 1300 px, darunter waagerecht scrollen)
-  var tab='<div style="overflow-x:auto"><table style="width:100%;min-width:1300px;table-layout:fixed;border-collapse:collapse;border-radius:12px;overflow:hidden"><thead><tr><th style="'+th+'text-align:left;padding-left:14px;width:150px">Mitarbeiter</th>';
+  // Spalten: erste Spalte fest 150 px, alle 19 übrigen gleich breit; die Tabelle füllt die Box (Mindestbreite 1300 px, darunter waagerecht scrollen)
+  var tab='<div style="overflow-x:auto"><table style="width:100%;min-width:1300px;table-layout:fixed;border-collapse:collapse;border-radius:12px;overflow:hidden"><thead><tr><th style="'+th+'text-align:left;padding-left:14px;width:150px">'+o.kopf+'</th>';
   std.forEach(function(H){tab+='<th style="'+th+'text-align:center;padding:0 3px">'+(H<10?'0':'')+H+'–'+(H+1<10?'0':'')+(H+1)+'</th>';});
   [['Wahlv.','/ Std.'],['Angen.','800/831'],['Err','/ Std.'],['Mailbox','/ Std.'],['Nerr.','/ Std.'],['G.Zeit','/ Std.'],['Opt.','/ Std.'],['Wahlv.','/ CRM'],['N. err.','Abw.']].forEach(function(x,i){tab+='<th style="'+th+(i?'':SEP)+'">'+x[0]+'<br>'+x[1]+'</th>';});
   tab+='</tr></thead><tbody>';
   var hLab=function(H){return (H<10?'0':'')+H+'–'+(H+1<10?'0':'')+(H+1);};
-  // Tagesspalten je Agent: [fett-Wert (Rang), Anzeige, Unterzeile, gewertet, hoch=schwach]
-  // k = CRM-Werte des Zeitraums (telCrm: akt = Aktivitäten, ne = nicht erreicht); Wahlv. / CRM: niedrig = schwach, N. err. Abw.: hoch = schwach (wie Worst in Box 1)
+  // Tagesspalten je Zeile: k = CRM-Werte (telCrm: akt = Aktivitäten, ne = nicht erreicht); Wahlv. / CRM: niedrig = schwach, N. err. Abw.: hoch = schwach
   var abwT=function(d){return d===0?'±0':(d>0?'+':'−')+telN(Math.abs(d));};
   var tagSp=function(su,hrs,k){var ok=hrs>0&&su.wv>=minW,p=function(v){return hrs>0?v/hrs:null;},qa=su.ein?su.ein/(su.ein+su.wv):null;
     var wvK=k&&k.wv!=null?k.wv:su.wv,n3=k&&k.n3!=null?k.n3:su.ne+su.mb,wc=k&&k.akt?wvK/k.akt:null,ab=k?k.ne-n3:null;
@@ -339,29 +348,28 @@ function telStundenAbschnitt(r,A){var tag=TEL.per==='tag',minW=tag?5:10,minE=3,L
       {v:p(su.op),t:hrs>0?telF1(su.op/hrs):'–',u:'CR '+telP(su.op,su.err)+' %',ok:ok},
       {v:wc,t:wc==null?null:wc.toFixed(2).replace('.',','),u:wc==null?'':telN(wvK)+' / '+telN(k.akt),ok:wc!=null&&su.wv>=minW},
       {v:ab,t:ab==null?null:abwT(ab),u:ab==null?'':telN(k.ne)+' − '+telN(n3),ok:ab!=null&&su.wv>=minW,hoch:true}];};
-  var CK=R.map(function(x){return telCrm(x.e,r);}),KS=null;
-  CK.forEach(function(k,i){if(!k)return;KS=KS||{akt:0,ne:0,wv:0,n3:0};KS.akt+=k.akt;KS.ne+=k.ne;KS.wv+=R[i].s.wv;KS.n3+=R[i].s.ne+R[i].s.mb;});
-  var TS=R.map(function(x,i){return tagSp(x.s,x.hrs,CK[i]);}),wT=[0,1,2,3,4,5,6,7,8].map(function(j){return telSchwach3(TS.map(function(c){return c[j].ok?c[j].v:null;}),!!TS[0][j].hoch);});
+  var KS=null;R.forEach(function(x){var k=x.k;if(!k)return;KS=KS||{akt:0,ne:0,wv:0,n3:0};KS.akt+=k.akt;KS.ne+=k.ne;KS.wv+=x.s.wv;KS.n3+=x.s.ne+x.s.mb;});
+  var TS=R.map(function(x){return tagSp(x.s,x.hrs,x.k);}),wT=[0,1,2,3,4,5,6,7,8].map(function(j){return telSchwach3(TS.map(function(c){return c[j].ok?c[j].v:null;}),!!TS[0][j].hoch);});
   var dz=function(c,w,first){return '<td style="'+td+(first?SEP:'')+(w?rot:'')+'">'+(c.t==null?strich:'<div style="font-size:13px;font-weight:'+(w?700:500)+';color:'+(w?'#C2553A':'#1d1c1a')+';line-height:1.2">'+c.t+'</div><div style="font-size:10.5px;color:'+(w?'#C2553A':'#9a948a')+';margin-top:2px;white-space:nowrap">'+c.u+'</div>')+'</td>';};
-  var zl=function(x){return (Math.round(x*10)/10).toLocaleString('de-DE');},hinweis=K==='nf'&&vorUm?'\nvor Umstellung nur OEM':K==='nm'&&vorUm?'\nvor Umstellung ('+telDM(neu)+') keine Werte':'';
-  R.forEach(function(x,i){var vn=telVorname(x.e),pos=i<R.length/2?'tb':'';
-    tab+='<tr style="background:'+(i%2?'#ECE9E3':'#F4F2ED')+'"><td style="'+td+'text-align:left;padding-left:14px"><div style="font-size:13.5px;font-weight:600;color:#1d1c1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+esc(x.e.name)+'">'+esc(x.e.name)+'</div><div style="font-size:10.5px;color:#9a948a">'+esc(telRolle(x.e))+' · '+zl(x.hrs)+' Std.</div></td>';
-    std.forEach(function(H){var o=x.h[H];if(!o.wv){tab+='<td style="'+td+'text-align:center;padding:0 3px">'+strich+'</td>';return;}
-      var w=Wt(o,x.s),sw=!!weak[H][i],q=w.q==null?'–':telP(w.n,w.b)+' %';
-      var tip=vn+' · '+hLab(H)+(tag?'':' · Ø je Arbeitstag ('+telN(x.tage)+' Tage)')+'\n'+(K==='g'?'Wahlversuche: '+f(o.wv,x.tage)+' ('+q+' des Tages)':crmK?L[K]+': '+f(w.n,x.tage)+' bei '+f(w.b,x.tage)+' erreichten Gesprächen ('+q+')':L[K]+': '+f(w.n,x.tage)+' von '+f(w.b,x.tage)+' Wahlversuchen ('+q+')')+(crmK?hinweis:'')+(sw?'\nEiner der 3 schwächsten Werte dieser Stunde':'');
+  R.forEach(function(x,i){var pos=i<R.length/2?'tb':'',hw=o.hinweisZeile?o.hinweisZeile(x):(o.hinweis||'');
+    tab+='<tr style="background:'+(i%2?'#ECE9E3':'#F4F2ED')+'"><td style="'+td+'text-align:left;padding-left:14px"><div style="font-size:13.5px;font-weight:600;color:#1d1c1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+x.lab+'</div><div style="font-size:10.5px;color:#9a948a">'+x.sub+'</div></td>';
+    std.forEach(function(H){var o2=x.h[H];if(!o2.wv){tab+='<td style="'+td+'text-align:center;padding:0 3px">'+strich+'</td>';return;}
+      if(crmK&&x.crmFehlt){tab+='<td'+telTip(x.vn+' · '+hLab(H)+'\nCRM-Werte je Stunde erst ab '+(o.ticksAb?telDM(o.ticksAb):'Einführung der Ticks'),pos)+' style="'+td+'text-align:center;padding:0 3px;cursor:default">'+strich+'</td>';return;}
+      var w=Wt(o2,x.s),sw=!!weak[H][i],q=w.q==null?'–':telP(w.n,w.b)+' %';
+      var tip=x.vn+' · '+hLab(H)+(tag?'':' · Ø je Arbeitstag ('+telN(x.tage)+' Tage)')+'\n'+(K==='g'?'Wahlversuche: '+f(o2.wv,x.tage)+' ('+q+' des Tages)':crmK?L[K]+': '+f(w.n,x.tage)+' bei '+f(w.b,x.tage)+' erreichten Gesprächen ('+q+')':L[K]+': '+f(w.n,x.tage)+' von '+f(w.b,x.tage)+' Wahlversuchen ('+q+')')+(crmK?hw:'')+(sw?'\nEiner der 3 schwächsten Werte dieser Stunde':'');
       tab+='<td'+telTip(tip,pos)+' style="'+td+'text-align:center;padding:0 3px;cursor:default;'+(sw?rot:'')+'"><div style="font-size:13px;font-weight:700;color:'+(sw?'#C2553A':'#1d1c1a')+'">'+f(w.n,x.tage)+(K==='g'?'':' <span style="font-weight:500;color:#9a948a">('+f(w.b,x.tage)+')</span>')+'</div><div style="font-size:11px;margin-top:2px;font-weight:'+(sw?700:500)+';color:'+(sw?'#C2553A':'#9a948a')+'">'+q+'</div></td>';});
     TS[i].forEach(function(c,j){tab+=dz(c,!!wT[j][i],j===0);});
     tab+='</tr>';});
-  // Fußzeilen: Σ Team und Ø je Agent (aktive Agents der Stunde)
+  // Fußzeilen: Σ und Ø (Team: Ø je aktivem Agent der Stunde; Person: Summe ÷ Anzahl Arbeitstage)
   var tdS='padding:0 6px;height:58px;text-align:right;background:rgba(29,28,26,0.06);box-shadow:inset 0 2px 0 #3a3833;font-weight:700;',tdO='padding:0 6px;height:58px;text-align:right;background:rgba(29,28,26,0.03);border-top:1px solid #DDD6CA;font-weight:600;';
   var S={wv:0,err:0,mb:0,ne:0,ein:0,gz:0,gzE:0,op:0},hS=0;R.forEach(function(x){Object.keys(S).forEach(function(k){S[k]+=x.s[k];});hS+=x.hrs;});
-  var zS='<tr><td style="'+tdS+'text-align:left;padding-left:14px">Σ Team · '+R.length+' Agents</td>',zO='<tr><td style="'+tdO+'text-align:left;padding-left:14px"><div style="font-size:13px;font-weight:700">Ø je Agent</div><div style="font-size:10.5px;color:#9a948a;font-weight:500">aktive Agents der Stunde</div></td>';
-  std.forEach(function(H){var n=0,b=0,nR=0,bR=0,akt=0;R.forEach(function(x){var o=x.h[H],w=Wt(o,x.s);if(o.wv)akt++;n+=w.n/x.tage;b+=(K==='g'?o.wv:w.b)/x.tage;nR+=w.n;bR+=K==='g'?S.wv:w.b;});
+  var zS='<tr><td style="'+tdS+'text-align:left;padding-left:14px">'+(o.sumSub?'<div style="font-size:13px;font-weight:700">'+o.sumLab+'</div><div style="font-size:10.5px;color:#7d776c;font-weight:500">'+o.sumSub+'</div>':o.sumLab)+'</td>',zO='<tr><td style="'+tdO+'text-align:left;padding-left:14px"><div style="font-size:13px;font-weight:700">'+o.avgLab+'</div><div style="font-size:10.5px;color:#9a948a;font-weight:500">'+o.avgSub+'</div></td>';
+  std.forEach(function(H){var n=0,b=0,nR=0,bR=0,akt=0;R.forEach(function(x){if(crmK&&x.crmFehlt)return;var o2=x.h[H],w=Wt(o2,x.s);if(o2.wv)akt++;n+=w.n/x.tage;b+=(K==='g'?o2.wv:w.b)/x.tage;nR+=w.n;bR+=K==='g'?S.wv:w.b;});
     if(K==='g')bR=S.wv;
-    var q=bR?telP(nR,bR)+' %':'–',fz=function(v){return tag?telN(v):telF1(v);};
+    var q=bR?telP(nR,bR)+' %':'–',fz=function(v){return tag?telN(v):telF1(v);},dv=o.aktiv?akt:R.length;
     if(!akt){zS+='<td style="'+tdS+'text-align:center;padding:0 3px">'+strich+'</td>';zO+='<td style="'+tdO+'text-align:center;padding:0 3px">'+strich+'</td>';return;}
     zS+='<td style="'+tdS+'text-align:center;padding:0 3px"><div style="font-size:13px">'+fz(n)+(K==='g'?'':' <span style="font-weight:500;color:#7d776c">('+fz(b)+')</span>')+'</div><div style="font-size:11px;color:#7d776c">'+q+'</div></td>';
-    zO+='<td'+telTip('Ø je Agent '+hLab(H)+'\n'+akt+' Agents mit Anrufen in dieser Stunde')+' style="'+tdO+'text-align:center;padding:0 3px;cursor:default"><div style="font-size:13px">'+telF1(n/akt)+(K==='g'?'':' <span style="font-weight:500;color:#7d776c">('+telF1(b/akt)+')</span>')+'</div><div style="font-size:11px;color:#7d776c;font-weight:500">'+q+'</div></td>';});
+    zO+='<td'+telTip(o.avgLab+' '+hLab(H)+'\n'+(o.aktiv?akt+' Agents mit Anrufen in dieser Stunde':'Summe ÷ '+R.length+' Arbeitstage'))+' style="'+tdO+'text-align:center;padding:0 3px;cursor:default"><div style="font-size:13px">'+telF1(n/dv)+(K==='g'?'':' <span style="font-weight:500;color:#7d776c">('+telF1(b/dv)+')</span>')+'</div><div style="font-size:11px;color:#7d776c;font-weight:500">'+q+'</div></td>';});
   var TT=tagSp(S,hS,KS);TT[0].u=telN(S.wv);TT[5].u=telHM(S.gz)+' h';
   var mw=function(j){var a=TS.map(function(c){return c[j].v;}).filter(function(v){return v!=null;});return a.length?a.reduce(function(p,q){return p+q;},0)/a.length:null;},n=R.length;
   var tq=function(a){return telP(a,S.wv)+' %';},OO=[{t:mw(0)==null?'–':telF1(mw(0)),u:'Ø '+telN(S.wv/n)},{t:telF1(S.ein/n),u:telP(S.ein,S.ein+S.wv)+' %'},{t:mw(2)==null?'–':telF1(mw(2)),u:'Ø '+telN(S.err/n)+' · '+tq(S.err)},
@@ -370,7 +378,7 @@ function telStundenAbschnitt(r,A){var tag=TEL.per==='tag',minW=tag?5:10,minE=3,L
   var fs=function(c,css,first){return '<td style="'+css+(first?SEP:'')+'"><div style="font-size:13px;font-weight:'+(css===tdS?700:500)+';color:#1d1c1a;line-height:1.2">'+(c.t==null?'–':c.t)+'</div><div style="font-size:10.5px;color:#9a948a;margin-top:2px;white-space:nowrap">'+c.u+'</div></td>';};
   TT.forEach(function(c,j){zS+=fs(c,tdS,j===0);});OO.forEach(function(c,j){zO+=fs(c,tdO,j===0);});
   tab+=zS+'</tr>'+zO+'</tr></tbody></table></div>';
-  s+=tab+'<div style="font-size:11px;color:#9a948a;margin-top:10px">Rot = je Spalte die 3 schwächsten Werte (gewertet ab '+minW+' Wahlversuchen, CRM ab '+minE+' erreichten Gesprächen) · '+(tag?'':'Stundenwerte = Ø je Arbeitstag, Tagesspalten = ganzer Zeitraum · ')+'Std. laut Wochenarbeitszeit · Wahlv. / CRM = Wahlversuche ÷ Aktivitäten im CRM · N. err. Abw. = „nicht erreicht“ im CRM minus nicht erreicht + Mailbox in 3CX (Unterzeile: CRM − 3CX) · CRM-Werte nach Zeitpunkt des Abgleichs (alle 5 Min.), vor 8 Uhr zählt zu 08–09, ab 18 Uhr zu 17–18</div></div>';
+  s+=tab+'<div style="font-size:11px;color:#9a948a;margin-top:10px">Rot = je Spalte die 3 schwächsten Werte (gewertet ab '+minW+' Wahlversuchen, CRM ab '+minE+' erreichten Gesprächen) · '+o.notiz+' · Wahlv. / CRM = Wahlversuche ÷ Aktivitäten im CRM · N. err. Abw. = „nicht erreicht“ im CRM minus nicht erreicht + Mailbox in 3CX (Unterzeile: CRM − 3CX) · CRM-Werte nach Zeitpunkt des Abgleichs (alle 5 Min.), vor 8 Uhr zählt zu 08–09, ab 18 Uhr zu 17–18</div></div>';
   return s;}
 
 // ── Box 2: Ausgehende Telefonate (Lead-Anrufe nach Versuch) ──
