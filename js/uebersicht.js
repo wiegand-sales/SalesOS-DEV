@@ -2219,6 +2219,8 @@ function perfTableHtml(sel,effFrom,effTo){
   // Σ und Ø (nur „Einzeln“): erst summieren, dann teilen; Ø = Mengen je Agent, Quoten wie Σ
   if(mode==='individual'&&R.length>1){
     var S={fc:{cr:'crOem',an:'oemAnteil'}};pfSumKeys().forEach(function(k){S[k]=0;});R.forEach(function(c){pfSumKeys().forEach(function(k){S[k]+=+c[k]||0;});});
+    // CR Fokus in Σ und Ø immer als CR OEM (auch wenn einzelne Agents UPS/WKA als Fokus haben)
+    S.fN=S.oem;S.fD=S.oem+S.notSOem;
     var N=Object.keys(cnt).length,A={fc:S.fc};pfSumKeys().forEach(function(k){A[k]=S[k]/N;});
     var zrL=pfRangeLabel(effFrom,effTo),top='box-shadow:inset 0 2px 0 #3A3632;';
     s+='<tr class="pf-sum"><td style="'+tdL+top+'background:#E4DFD6"><div style="font-weight:700;font-size:12.5px">Σ Summe</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">'+N+(N===1?' Agent':' Agents')+'</div></td><td style="'+tdL+top+'background:#E4DFD6"><div style="font-weight:500;font-size:12.5px">'+zrL+'</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">summiert, dann geteilt</div></td>';

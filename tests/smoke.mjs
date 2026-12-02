@@ -207,6 +207,9 @@ check('Formkurve: Zeile K1 (3,5 / ▼ −12 % / 56 % / ▼ −4 Pkt), Markierung
 check('Formkurve: Knopf „Weekly planen“ bei „fällt ab“', pk.weekly);
 check('Formkurve: Σ Team und Kachel mit Vorher-Wert', pk.sum && pk.kachel);
 check('Formkurve: Ø-Zeile unter Σ Team', pk.avg);
+const pkOem = await page.evaluate(`(function(){var z=function(fN,fD,oN,oD){return {opt:10,h:5,marge:100,my:1,q:3,fN:fN,fD:fD,oN:oN,oD:oD};};
+  var T=pkTeam([{t:{d:{}},v:z(1,10,6,10),j:z(1,10,6,10)},{t:{d:{}},v:z(9,10,4,10),j:z(9,10,4,10)}]);return Math.round(T.j.cf);})()`);
+check('Σ/Ø: CR Fokus immer als CR OEM (auch bei UPS-Fokus einzelner Agents)', pkOem === 50, String(pkOem));
 check('Formkurve: Filter „Steigen“', pk.filter);
 
 

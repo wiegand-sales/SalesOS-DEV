@@ -306,11 +306,11 @@ function phTabelle(R,c,ST,lab){var t3=ST[ST.length-1];
       +pbTd(x.noetig==null?'–':pfF1(x.noetig),x.rest>0?'je Std. bis Fr':'Woche vorbei',{bad:x.noetig!=null&&pbR1(x.noetig)>c.phNoetig})
       +pbTd(pfNum(x.hoch),'Hochrechnung Fr',{sep:true})
       +'<td style="padding:0 6px;height:58px;box-sizing:border-box;text-align:right;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden">'+phBadge(x.stat)+'</td></tr>';});
-  var O=0,H=0,FN=0,FD=0,MY=0,Q=0,Z=0,F=0,HO=0;R.forEach(function(x){O+=x.k.opt;H+=x.h;FN+=x.k.fN;FD+=x.k.fD;MY+=x.k.my;Q+=x.k.yes+x.k.sy+x.k.my;Z+=x.ziel;F+=x.fehlt;HO+=x.hoch;});
+  var O=0,H=0,FN=0,FD=0,MY=0,Q=0,Z=0,F=0,HO=0;R.forEach(function(x){O+=x.k.opt;H+=x.h;FN+=x.k.oem;FD+=x.k.oem+x.k.notSOem;MY+=x.k.my;Q+=x.k.yes+x.k.sy+x.k.my;Z+=x.ziel;F+=x.fehlt;HO+=x.hoch;});
   var top=pbSumTop(),N=R.length,o={top:top,bg:'#E4DFD6',bold:true};
   // Σ und Ø teilen die Quoten; Ø = Mengen ÷ Anzahl Agents
   var zeile=function(d,o,stdTxt,zielTxt){var P=function(e){return Object.assign({},o,e);};
-    return pbTd(pfNum(O/d),pfF1(H/d)+' Std.'+stdTxt,o)+pbTd(H>0?pfF1(O/H):'–','Opt./Std.',P({sep:true}))+pbTd(p0(FD>0?FN/FD*100:null),pfNum(FN/d)+'/'+pfNum(FD/d),o)+pbTd(p0(Q>0?MY/Q*100:null),pfNum(MY/d)+'/'+pfNum(Q/d),o)
+    return pbTd(pfNum(O/d),pfF1(H/d)+' Std.'+stdTxt,o)+pbTd(H>0?pfF1(O/H):'–','Opt./Std.',P({sep:true}))+pbTd(p0(FD>0?FN/FD*100:null),'OEM · '+pfNum(FN/d)+'/'+pfNum(FD/d),o)+pbTd(p0(Q>0?MY/Q*100:null),pfNum(MY/d)+'/'+pfNum(Q/d),o)
       +pbTd('','',P({sep:true}))+pbTd(pfNum(Z/d),zielTxt,o)+pbTd(pfNum(F/d),'fehlen noch',o)+pbTd('','',o)+pbTd(pfNum(HO/d),'Hochrechnung Fr',P({sep:true}))
       +'<td style="border-bottom:1px solid #E6E0D6;'+(o.top||'')+'background:'+o.bg+'"></td>';};
   s+='<tr class="pf-sum">'+pbLabTd('Σ Summe',N+(N===1?' Agent':' Agents')+' · '+lab.split(' · ')[0],top+'background:#E4DFD6')+zeile(1,o,'','Ziele gesamt')+'</tr>';
@@ -326,7 +326,7 @@ function pkSetF(f){PB.kF=f;rerenderOverviewContext();}
 function pkKpi(e,r){var L=(performance[e.id]||[]).filter(function(x){return x.date>=r.von&&x.date<=r.bis;});if(!L.length)return null;
   var agg={};L.forEach(function(x){Object.keys(x).forEach(function(f){if(typeof x[f]==='number')agg[f]=(agg[f]||0)+x[f];});});
   var dates=L.map(function(x){return x.date;}).sort(),h=perfHoursForDates(e,dates),k=perfRowCalc({g:{row:agg,dates:dates,key:r.von},emp:e,hours:h}),q=k.yes+k.sy+k.my;
-  return {tage:L.length,opt:k.opt,h:h,marge:k.marge,fN:k.fN,fD:k.fD,my:k.my,q:q,fk:PROV_FOCUS_TAG[k.fc.cr]||'OEM',oph:h>0?k.opt/h:null,cf:k.fD>0?k.fN/k.fD*100:null,cm:q>0?k.my/q*100:null,mpo:k.opt>0?k.marge/k.opt:null};}
+  return {tage:L.length,opt:k.opt,h:h,marge:k.marge,fN:k.fN,fD:k.fD,oN:k.oem,oD:k.oem+k.notSOem,my:k.my,q:q,fk:PROV_FOCUS_TAG[k.fc.cr]||'OEM',oph:h>0?k.opt/h:null,cf:k.fD>0?k.fN/k.fD*100:null,cm:q>0?k.my/q*100:null,mpo:k.opt>0?k.marge/k.opt:null};}
 // Δ und Trend: Opt./Std. und Marge/Opt. in %, CR in Punkten; Grenzen gerundet wie angezeigt
 function pkTrend(v,j,c){if(!v)return {trend:'neu',d:null};if(v.tage<c.pkTage)return {trend:'zu wenig Daten',d:null};
   var pz=function(a,b){return a!=null&&b!=null&&b!==0?(a-b)/b*100:null;},pp=function(a,b){return a!=null&&b!=null?a-b:null;};
@@ -367,9 +367,9 @@ function pkDiagramm(R,A,c,lab){var ab=A.filter(function(x){return x.trend==='fä
     +telPersRow('Agents',24,R.map(function(x){return '<span title="'+esc(x.e.name)+'" style="flex:1;min-width:0;text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;font-size:12px;color:#1d1c1a">'+esc(telVorname(x.e))+'</span>';}).join(''))+'</div>';
   return pbHull(s);}
 // Team-Summen über die Agents mit gültigem Vergleich (nicht „neu“ / „zu wenig Daten“): erst summieren, dann teilen
-function pkTeam(A){var V={opt:0,h:0,marge:0,my:0,q:0,fN:0,fD:0},J={opt:0,h:0,marge:0,my:0,q:0,fN:0,fD:0};
+function pkTeam(A){var V={opt:0,h:0,marge:0,my:0,q:0,oN:0,oD:0},J={opt:0,h:0,marge:0,my:0,q:0,oN:0,oD:0};
   A.forEach(function(x){if(!x.t.d)return;Object.keys(V).forEach(function(k){V[k]+=x.v[k];J[k]+=x.j[k];});});
-  var k=function(o){return {opt:o.opt,h:o.h,oph:o.h>0?o.opt/o.h:null,cm:o.q>0?o.my/o.q*100:null,cf:o.fD>0?o.fN/o.fD*100:null,mpo:o.opt>0?o.marge/o.opt:null,marge:o.marge,my:o.my,q:o.q,fN:o.fN,fD:o.fD};};return {v:k(V),j:k(J)};}
+  var k=function(o){return {opt:o.opt,h:o.h,oph:o.h>0?o.opt/o.h:null,cm:o.q>0?o.my/o.q*100:null,cf:o.oD>0?o.oN/o.oD*100:null,mpo:o.opt>0?o.marge/o.opt:null,marge:o.marge,my:o.my,q:o.q,fN:o.oN,fD:o.oD};};return {v:k(V),j:k(J)};}
 function pkKacheln(A){var T=pkTeam(A),ab=A.filter(function(x){return x.trend==='fällt ab';}).length,auf=A.filter(function(x){return x.trend==='steigt';}).length;
   var dz=function(a,b){return a!=null&&b?pkPfeil((a-b)/b*100,false):'–';},dp=function(a,b){return a!=null&&b!=null?pkPfeil(a-b,true):'–';};
   return telTiles([pbTile('Fallen ab',String(ab),'2+ KPIs deutlich schlechter'),pbTile('Steigen',String(auf),'2+ KPIs deutlich besser, keiner schlechter'),
@@ -384,7 +384,7 @@ function pkTabelle(R,A,lab){
   var p0=function(v){return v==null?'–':Math.round(v)+' %';},eu=function(v){return v==null?'–':pfEur(v);},f1=function(v){return v==null?'–':pfF1(v);};
   var zeile=function(j,v,t,info,first,o){var d=t.d,dn=t.dn||{};o=o||{};var X=function(e){return Object.assign({},o,e);};
     return first+pbTd(f1(j.oph),'vorher '+(v?f1(v.oph):'–'),X({sep:true,kpi:true}))+pbTd(d?pkPfeil(d.oph,false):'–','',X({kpi:true,bad:dn.oph}))
-      +pbTd(p0(j.cf),'vorher '+(v?p0(v.cf):'–')+(info&&j.fk!=='OEM'?' · '+j.fk:''),X({sep:true,kpi:true}))+pbTd(d?pkPfeil(d.cf,true):'–','',X({kpi:true,bad:dn.cf}))
+      +pbTd(p0(j.cf),'vorher '+(v?p0(v.cf):'–')+(info?(j.fk!=='OEM'?' · '+j.fk:''):' · OEM'),X({sep:true,kpi:true}))+pbTd(d?pkPfeil(d.cf,true):'–','',X({kpi:true,bad:dn.cf}))
       +pbTd(p0(j.cm),'vorher '+(v?p0(v.cm):'–'),X({sep:true,kpi:true}))+pbTd(d?pkPfeil(d.cm,true):'–','',X({kpi:true,bad:dn.cm}))
       +pbTd(eu(j.mpo),'vorher '+(v?eu(v.mpo):'–'),X({sep:true}))+pbTd(d?pkPfeil(d.mpo,false):'–','',X({bad:dn.mpo}))
       +pbTd(pfNum(j.opt),j.tage!=null?pfNum(j.tage)+(j.tage===1?' Tag':' Tage'):'',X({sep:true}));};
