@@ -2178,7 +2178,7 @@ function perfCells(c,T,emp){
     {v:pfEur(c.marge),s:o>0?'Ø '+pfEur(c.marge/o):'–',tip:' onmouseenter="showBreakdownTooltip(event,\'Marge Ges. Aufschlüsselung\',\''+pfEur(c.mOEM)+'\',\''+pfEur(c.mUps)+'\',\''+pfEur(c.mWka)+'\')" onmousemove="positionCrTooltip(event)" onmouseleave="hideCrTooltip()"'}];}
 function perfTd(c,i,extra,bold){
   var kpi=i>=8&&i<=13,sep=(i===8||i===14)?'border-left:1px solid #DDD6CC;':'';
-  var bg=c.bad?'background:#F7D7CA;box-shadow:inset 0 0 0 1.5px #F08566;':(extra.bg?'background:'+extra.bg+';':kpi?'background:#ECE8E0;':'');
+  var bg=c.bad?'background:#F7D7CA;box-shadow:inset 0 0 0 1.5px #F08566;':(extra.bg?'background:'+extra.bg+';':kpi?'background:rgba(58,54,50,0.045);':'');
   return '<td'+(c.bad?' class="pf-bad"':'')+(c.tip||'')+' style="padding:0 6px;height:58px;box-sizing:border-box;text-align:right;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;cursor:help;'+sep+bg+(extra.top||'')+'">'
     +'<div style="font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;font-weight:'+(c.bad||bold?700:500)+';color:'+(c.bad?'#B4401A':'#2B2724')+'">'+c.v+'</div>'
     +'<div style="font-size:10.5px;color:#8A8078;margin-top:2px;overflow:hidden;text-overflow:ellipsis">'+(c.s===''||c.s==null?'&nbsp;':c.s)+'</div></td>';}
@@ -2211,7 +2211,7 @@ function perfTableHtml(sel,effFrom,effTo){
     var g=it.g,zr=G==='day'?fd(g.key).replace(',',''):G==='week'?String(g.label).split(' · ')[0]:g.label;
     var zrSub=agg?nTxt(it.tage)+' · '+pfNum(it.hours)+' Std.'+(mode==='durchschnitt_tag'?' je Tag':mode==='durchschnitt_mitarbeiter'?' je Agent':''):nTxt(g.count)+' · '+pfNum(it.hours)+' Std.';
     var fk=c.fc&&c.fc.cr!=='crOem'?PROV_FOCUS_TAG[c.fc.cr]:'',info=agg?it.nE+(it.nE===1?' Agent':' Agents'):esc(e.role||'')+(fk?' · Fokus '+fk:'');
-    s+='<tr class="pf-row">';
+    s+='<tr class="pf-row" style="background:'+(i%2?'#ECE9E3':'#F4F2ED')+'">';
     s+='<td style="'+tdL+top+(first&&!agg?'cursor:pointer':'')+'"'+(first&&!agg?' onclick="openPerfPopup(\''+e.id+'\')"':'')+'>'+(first?'<div title="'+esc(e.name)+'" style="font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis">'+esc(e.name)+'</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px;overflow:hidden;text-overflow:ellipsis">'+info+'</div>':'')+'</td>';
     s+='<td style="'+tdL+top+'"><div style="font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis">'+zr+'</div><div title="'+zrSub+'" style="font-size:10.5px;color:#8A8078;margin-top:2px;overflow:hidden;text-overflow:ellipsis">'+zrSub+'</div></td>';
     perfCells(c,it.empT,e).forEach(function(x,j){s+=perfTd(x,j,{top:top});});
@@ -2220,7 +2220,7 @@ function perfTableHtml(sel,effFrom,effTo){
   if(mode==='individual'&&R.length>1){
     var S={fc:{cr:'crOem',an:'oemAnteil'}};pfSumKeys().forEach(function(k){S[k]=0;});R.forEach(function(c){pfSumKeys().forEach(function(k){S[k]+=+c[k]||0;});});
     var N=Object.keys(cnt).length,A={fc:S.fc};pfSumKeys().forEach(function(k){A[k]=S[k]/N;});
-    var zrL=pfRangeLabel(effFrom,effTo),top='border-top:2px solid #3A3632;';
+    var zrL=pfRangeLabel(effFrom,effTo),top='box-shadow:inset 0 2px 0 #3A3632;';
     s+='<tr class="pf-sum"><td style="'+tdL+top+'background:#E4DFD6"><div style="font-weight:700;font-size:12.5px">Σ Summe</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">'+N+(N===1?' Agent':' Agents')+'</div></td><td style="'+tdL+top+'background:#E4DFD6"><div style="font-weight:500;font-size:12.5px">'+zrL+'</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">summiert, dann geteilt</div></td>';
     perfCells(S,null,null).forEach(function(x,j){x.tip='';s+=perfTd(x,j,{top:top,bg:'#E4DFD6'},true);});
     s+='<td style="'+tdL+top+'background:#E4DFD6"></td></tr>';

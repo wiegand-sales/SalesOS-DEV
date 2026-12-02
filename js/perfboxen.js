@@ -86,7 +86,14 @@ function pbP1(v){return v==null||!isFinite(v)?'–':(Math.round(v*10)/10).toLoca
 function pbR1(v){return v==null?null:Math.round(v*10)/10;}
 function pbN2(v){return (+v||0).toLocaleString('de-DE',{maximumFractionDigits:2});} // Stufen-Faktor wie 3,25
 // Tabellenzelle im Standard der Box „Performance“ (58 px, Wert + gerundete Unterzeile, Markierung Koralle)
-function pbTd(v,s,o){o=o||{};var bg=o.bad?'background:#F7D7CA;box-shadow:inset 0 0 0 1.5px #F08566;':(o.bg?'background:'+o.bg+';':o.kpi?'background:#ECE8E0;':'');
+// Zeilen abwechselnd gefärbt wie Telefonate; KPI-Block leicht dunkler darüber (durchscheinend, damit die Streifen sichtbar bleiben)
+function pbZebra(i){return ' style="background:'+(i%2?'#ECE9E3':'#F4F2ED')+'"';}
+function pbKpiBg(){return 'rgba(58,54,50,0.045)';}
+// schwarzer Trennstrich über Σ (wie Telefonate: Schatten statt Rahmen, sichtbar auch bei zusammenfallenden Rahmen)
+function pbSumTop(){return 'box-shadow:inset 0 2px 0 #3A3632;';}
+// Beschriftungszelle für Σ und Ø
+function pbLabTd(t,sub,css){return '<td style="padding:0 6px;height:58px;box-sizing:border-box;text-align:left;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;'+(css||'')+'"><div style="font-weight:700;font-size:12.5px">'+t+'</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px;overflow:hidden;text-overflow:ellipsis">'+sub+'</div></td>';}
+function pbTd(v,s,o){o=o||{};var bg=o.bad?'background:#F7D7CA;box-shadow:inset 0 0 0 1.5px #F08566;':(o.bg?'background:'+o.bg+';':o.kpi?'background:'+pbKpiBg()+';':'');
   return '<td'+(o.bad?' class="pf-bad"':'')+(o.tip||'')+' style="padding:0 6px;height:58px;box-sizing:border-box;text-align:right;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;'+(o.tip?'cursor:help;':'')+(o.sep?'border-left:1px solid #DDD6CC;':'')+bg+(o.top||'')+'">'
     +'<div style="font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;font-weight:'+(o.bad||o.bold?700:500)+';color:'+(o.bad?'#B4401A':'#2B2724')+'">'+v+'</div>'
     +'<div style="font-size:10.5px;color:#8A8078;margin-top:2px;overflow:hidden;text-overflow:ellipsis">'+(s===''||s==null?'&nbsp;':s)+'</div></td>';}
@@ -196,10 +203,12 @@ function pqTabelle(R,c,r){
   var s='<div style="overflow-x:auto;border:1px solid #E4E0D6;border-radius:12px"><table class="pf-tbl pq-tbl" style="width:100%;min-width:1240px;table-layout:fixed;border-collapse:collapse"><thead><tr>'+pbTh('Mitarbeiter',{left:true,w:150});
   cols.forEach(function(t,i){s+=pbTh(t,{kpi:i>=3&&i<=9,sep:i===3||i===8||i===10});});
   s+='</tr></thead><tbody>';
-  R.forEach(function(x){s+='<tr class="pf-row">'+pbNameTd(x.e,esc(x.e.role||'')+(x.e.active===false?' · inaktiv':''))+pqCells(x.o,x.k,c,true).join('')+'</tr>';});
-  var T=pqSum(R),top='border-top:2px solid #3A3632;';
-  s+='<tr class="pf-sum"><td style="padding:0 6px;height:58px;box-sizing:border-box;text-align:left;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;'+top+'background:#E4DFD6"><div style="font-weight:700;font-size:12.5px">Σ Summe</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">'+R.length+(R.length===1?' Agent':' Agents')+' · '+pfRangeLabel(r.von,r.bis)+'</div></td>'
+  R.forEach(function(x,i){s+='<tr class="pf-row"'+pbZebra(i)+'>'+pbNameTd(x.e,esc(x.e.role||'')+(x.e.active===false?' · inaktiv':''))+pqCells(x.o,x.k,c,true).join('')+'</tr>';});
+  var T=pqSum(R),top=pbSumTop(),N=R.length,A={};Object.keys(T).forEach(function(k){A[k]=T[k]/N;});
+  s+='<tr class="pf-sum">'+pbLabTd('Σ Summe',N+(N===1?' Agent':' Agents')+' · '+pfRangeLabel(r.von,r.bis),top+'background:#E4DFD6')
     +pqCells(Object.assign({},T,{tage:0}),pqKpi(T),c,false,{top:top,bg:'#E4DFD6',bold:true}).join('')+'</tr>';
+  // Ø je Agent: Mengen ÷ Anzahl Agents, Quoten wie Σ (erst summieren, dann teilen)
+  s+='<tr class="pf-avg">'+pbLabTd('Ø Durchschnitt','je Agent · Quoten wie Summe','background:#F7F5F0')+pqCells(Object.assign({},A,{tage:0}),pqKpi(A),c,false,{bg:'#F7F5F0'}).join('')+'</tr>';
   return s+'</tbody></table></div>';}
 
 // ── Box 2 · Heimgeh-Stufen · Wochenziel ──
@@ -285,8 +294,8 @@ function phTabelle(R,c,ST,lab){var t3=ST[ST.length-1];
   cols.forEach(function(t,i){s+=pbTh(t,{kpi:i>=1&&i<=3,sep:i===1||i===4||i===8});});
   s+='</tr></thead><tbody>';
   var p0=function(v){return v==null?'–':Math.round(v)+' %';};
-  R.forEach(function(x){var k=x.k,oph=x.h>0?k.opt/x.h:null;
-    s+='<tr class="pf-row">'+pbNameTd(x.e,esc(x.e.role||'')+' · '+pfNum(x.wh)+' Std./Woche')
+  R.forEach(function(x,i){var k=x.k,oph=x.h>0?k.opt/x.h:null;
+    s+='<tr class="pf-row"'+pbZebra(i)+'>'+pbNameTd(x.e,esc(x.e.role||'')+' · '+pfNum(x.wh)+' Std./Woche')
       +pbTd(pfNum(k.opt),pfNum(x.tage)+(x.tage===1?' Tag':' Tage')+' · '+pfF1(x.h)+' Std.')
       +pbTd(oph==null?'–':pfF1(oph),'Opt./Std.',{sep:true,kpi:true})
       +pbTd(p0(x.cro),(x.fk!=='OEM'?x.fk+' · ':'')+pfNum(k.fN)+'/'+pfNum(k.fD),{kpi:true,bad:x.cro==null||Math.round(x.cro)<t3.o})
@@ -298,11 +307,14 @@ function phTabelle(R,c,ST,lab){var t3=ST[ST.length-1];
       +pbTd(pfNum(x.hoch),'Hochrechnung Fr',{sep:true})
       +'<td style="padding:0 6px;height:58px;box-sizing:border-box;text-align:right;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden">'+phBadge(x.stat)+'</td></tr>';});
   var O=0,H=0,FN=0,FD=0,MY=0,Q=0,Z=0,F=0,HO=0;R.forEach(function(x){O+=x.k.opt;H+=x.h;FN+=x.k.fN;FD+=x.k.fD;MY+=x.k.my;Q+=x.k.yes+x.k.sy+x.k.my;Z+=x.ziel;F+=x.fehlt;HO+=x.hoch;});
-  var top='border-top:2px solid #3A3632;',o={top:top,bg:'#E4DFD6',bold:true};
-  s+='<tr class="pf-sum"><td style="padding:0 6px;height:58px;box-sizing:border-box;text-align:left;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;'+top+'background:#E4DFD6"><div style="font-weight:700;font-size:12.5px">Σ Summe</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">'+R.length+(R.length===1?' Agent':' Agents')+' · '+lab.split(' · ')[0]+'</div></td>'
-    +pbTd(pfNum(O),pfF1(H)+' Std.',o)+pbTd(H>0?pfF1(O/H):'–','Opt./Std.',Object.assign({sep:true},o))+pbTd(p0(FD>0?FN/FD*100:null),pfNum(FN)+'/'+pfNum(FD),o)+pbTd(p0(Q>0?MY/Q*100:null),pfNum(MY)+'/'+pfNum(Q),o)
-    +pbTd('','',Object.assign({sep:true},o))+pbTd(pfNum(Z),'Ziele gesamt',o)+pbTd(pfNum(F),'fehlen noch',o)+pbTd('','',o)+pbTd(pfNum(HO),'Hochrechnung Fr',Object.assign({sep:true},o))
-    +'<td style="border-bottom:1px solid #E6E0D6;'+top+'background:#E4DFD6"></td></tr>';
+  var top=pbSumTop(),N=R.length,o={top:top,bg:'#E4DFD6',bold:true};
+  // Σ und Ø teilen die Quoten; Ø = Mengen ÷ Anzahl Agents
+  var zeile=function(d,o,stdTxt,zielTxt){var P=function(e){return Object.assign({},o,e);};
+    return pbTd(pfNum(O/d),pfF1(H/d)+' Std.'+stdTxt,o)+pbTd(H>0?pfF1(O/H):'–','Opt./Std.',P({sep:true}))+pbTd(p0(FD>0?FN/FD*100:null),pfNum(FN/d)+'/'+pfNum(FD/d),o)+pbTd(p0(Q>0?MY/Q*100:null),pfNum(MY/d)+'/'+pfNum(Q/d),o)
+      +pbTd('','',P({sep:true}))+pbTd(pfNum(Z/d),zielTxt,o)+pbTd(pfNum(F/d),'fehlen noch',o)+pbTd('','',o)+pbTd(pfNum(HO/d),'Hochrechnung Fr',P({sep:true}))
+      +'<td style="border-bottom:1px solid #E6E0D6;'+(o.top||'')+'background:'+o.bg+'"></td>';};
+  s+='<tr class="pf-sum">'+pbLabTd('Σ Summe',N+(N===1?' Agent':' Agents')+' · '+lab.split(' · ')[0],top+'background:#E4DFD6')+zeile(1,o,'','Ziele gesamt')+'</tr>';
+  s+='<tr class="pf-avg">'+pbLabTd('Ø Durchschnitt','je Agent · Quoten wie Summe','background:#F7F5F0')+zeile(N,{bg:'#F7F5F0'},' je Agent','Ziel je Agent')+'</tr>';
   return s+'</tbody></table></div>';}
 
 // ── Box 3 · Formkurve ──
@@ -377,12 +389,15 @@ function pkTabelle(R,A,lab){
       +pbTd(eu(j.mpo),'vorher '+(v?eu(v.mpo):'–'),X({sep:true}))+pbTd(d?pkPfeil(d.mpo,false):'–','',X({bad:dn.mpo}))
       +pbTd(pfNum(j.opt),j.tage!=null?pfNum(j.tage)+(j.tage===1?' Tag':' Tage'):'',X({sep:true}));};
   var td='padding:0 6px;height:58px;box-sizing:border-box;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;';
-  R.forEach(function(x){var e=x.e;
-    s+='<tr class="pf-row">'+zeile(x.j,x.v,x.t,true,pbNameTd(e,esc(e.role||'')+(x.j.fk!=='OEM'?' · Fokus '+x.j.fk:'')+(x.trend==='zu wenig Daten'?' · '+x.v.tage+' Tage vorher':'')))
+  R.forEach(function(x,i){var e=x.e;
+    s+='<tr class="pf-row"'+pbZebra(i)+'>'+zeile(x.j,x.v,x.t,true,pbNameTd(e,esc(e.role||'')+(x.j.fk!=='OEM'?' · Fokus '+x.j.fk:'')+(x.trend==='zu wenig Daten'?' · '+x.v.tage+' Tage vorher':'')))
       +'<td style="'+td+'text-align:center;border-left:1px solid #DDD6CC">'+pkBadge(x.trend)+'</td>'
       +'<td style="'+td+'text-align:right">'+(x.trend==='fällt ab'?'<button type="button" class="btn btn-sm btn-primary pk-weekly" style="height:34px;padding:0 12px" onclick="event.stopPropagation();pkWeekly(\''+e.id+'\')">Weekly planen</button>':'')+'</td></tr>';});
-  var T=pkTeam(A),tt=pkTrend(Object.assign({tage:1e9},T.v),T.j,Object.assign({},pbCfg(),{pkMin:99})),top='border-top:2px solid #3A3632;',n=A.filter(function(x){return x.t.d;}).length;
+  var T=pkTeam(A),tt=pkTrend(Object.assign({tage:1e9},T.v),T.j,Object.assign({},pbCfg(),{pkMin:99})),top=pbSumTop(),n=A.filter(function(x){return x.t.d;}).length;
   tt.dn={};
-  s+='<tr class="pf-sum">'+zeile(Object.assign({tage:null,fk:'OEM'},T.j),T.v,tt,false,'<td style="'+td+'text-align:left;'+top+'background:#E4DFD6"><div style="font-weight:700;font-size:12.5px">Σ Team</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">'+n+(n===1?' Agent':' Agents')+' mit Vergleich</div></td>',{top:top,bg:'#E4DFD6',bold:true})
+  s+='<tr class="pf-sum">'+zeile(Object.assign({tage:null,fk:'OEM'},T.j),T.v,tt,false,pbLabTd('Σ Team',n+(n===1?' Agent':' Agents')+' mit Vergleich',top+'background:#E4DFD6'),{top:top,bg:'#E4DFD6',bold:true})
     +'<td style="'+td+top+'background:#E4DFD6;border-left:1px solid #DDD6CC"></td><td style="'+td+top+'background:#E4DFD6"></td></tr>';
+  // Ø je Agent: Opt. ÷ Anzahl Agents mit Vergleich, Quoten und Δ wie Σ
+  s+='<tr class="pf-avg">'+zeile(Object.assign({},T.j,{tage:null,fk:'OEM',opt:n?T.j.opt/n:0}),T.v,tt,false,pbLabTd('Ø Durchschnitt','je Agent · Quoten wie Summe','background:#F7F5F0'),{bg:'#F7F5F0'})
+    +'<td style="'+td+'background:#F7F5F0;border-left:1px solid #DDD6CC"></td><td style="'+td+'background:#F7F5F0"></td></tr>';
   return s+'</tbody></table></div>';}

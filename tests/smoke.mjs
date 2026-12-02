@@ -138,6 +138,7 @@ const pq = await page.evaluate(`(function(){var r={},q=pqRange(),d0=q.von,d1=pbD
   r.e1Bad=!!e1&&[7,9,10].every(function(i){return e1.children[i].className.indexOf('pf-bad')>=0;});
   r.e2=!!e2&&e2.children[0].textContent.indexOf('MA 2')===0&&v(e2,7)==='6,0 %'&&e2.querySelectorAll('.pf-bad').length===0;
   r.sum=!!s&&s.className==='pf-sum'&&v(s,1)==='60'&&v(s,4)==='17'&&v(s,7)==='9,8 %'&&v(s,11)==='€6,6k'&&s.querySelectorAll('.pf-bad').length===0;
+  var ag=rows[3];r.avg=!!ag&&ag.className==='pf-avg'&&v(ag,1)==='30'&&v(ag,7)==='9,8 %';r.zebra=!!e1&&!!e2&&e1.style.background!==e2.style.background&&(s.children[1].getAttribute('style')||'').indexOf('inset 0 2px 0')>=0;
   r.ist=rows.map(function(tr){return [1,4,7,8,9,10,11].map(function(i){return v(tr,i);}).join('/');}).join(' | ');
   r.kachel=!!box&&box.textContent.indexOf('€9,8')>=0&&box.textContent.indexOf('1 Agent darüber')>=0;
   r.status=!!box&&box.textContent.indexOf('1 von 2 Agents')>=0;
@@ -145,10 +146,11 @@ const pq = await page.evaluate(`(function(){var r={},q=pqRange(),d0=q.von,d1=pbD
   selectSettingsSub('perfboxen');r.einst=!!document.getElementById('pb-pqRabatt');selectWiegandSub('overview');
   pbToggle('q');r.zu=!PB.open.q&&document.getElementById('pbBox_q').textContent.indexOf('zum Aufklappen klicken')>=0;try{r.gemerkt=JSON.parse(localStorage.getItem('sos_pbOpen')).q===false;}catch(e){r.gemerkt='kein localStorage';}pbToggle('q');
   overviewPerfBoxOpen=true;rerenderOverviewContext();return r;})()`);
-check('Abschlussqualität: Box unter „Performance“, nur Agents mit Aufträgen', pq.box && pq.n === 3, JSON.stringify(pq));
+check('Abschlussqualität: Box unter „Performance“, nur Agents mit Aufträgen', pq.box && pq.n === 4, JSON.stringify(pq));
 check('Abschlussqualität: MA 1 Rabatt/Marge 17,5 %, Storno/Widerruf 5,0 %, 30 Rabatte je 100, Ø Rabatt €58', pq.e1, pq.ist);
 check('Abschlussqualität: Markierung über Grenze (Rabatt > 15 %, Storno/Widerruf ≥ 3 %)', pq.e1Bad && pq.e2);
 check('Abschlussqualität: Σ erst summieren, dann teilen (9,8 %, 17 je 100, Marge vor Rabatt €6,6k)', pq.sum, pq.ist);
+check('Abschlussqualität: Ø-Zeile je Agent (30 Opt., Quote wie Σ), Streifen, Strich über Σ', pq.avg && pq.zebra, pq.ist);
 check('Abschlussqualität: Kachel und Statuszeile', pq.kachel && pq.status);
 check('Abschlussqualität: Team-Filter SR', pq.team);
 check('Abschlussqualität: Einstellungen › Performance-Boxen', pq.einst);
@@ -169,6 +171,7 @@ const ph = await page.evaluate(`(function(){var r={},ST=phStufen(pbCfg()),f=func
   r.t1=!!a&&v(a,1)==='70'&&v(a,2)==='3,5'&&v(a,3)==='60 %'&&v(a,4)==='33 %'&&v(a,5)==='Stufe 1'&&v(a,6)==='60'&&v(a,7)==='0'&&a.children[10].textContent==='Ziel erreicht'&&u(a,0).indexOf('20 Std./Woche')>=0;
   r.t2=!!b&&v(b,3)==='38 %'&&v(b,5)==='keine'&&v(b,6)==='70'&&u(b,5).indexOf('OEM +12 Pkt')>=0&&b.children[10].textContent==='CR fehlt'&&b.children[3].className.indexOf('pf-bad')>=0;
   r.sum=!!s&&s.className==='pf-sum'&&v(s,1)==='140'&&v(s,6)==='130';
+  var ag=rows[3];r.avg=!!ag&&ag.className==='pf-avg'&&v(ag,1)==='70'&&v(ag,6)==='65';
   r.def=phDef(employees).list.every(function(e){return e.role!=='VLC';})&&phDef(employees).list.some(function(e){return e.id==='t1';});
   PB.ids.h=null;PB.hMo=null;PB.hSort='status';PB.open.q=true;overviewPerfBoxOpen=true;
   employees=employees.filter(function(e){return e.id!=='t1'&&e.id!=='t2';});delete performance.t1;delete performance.t2;rerenderOverviewContext();return r;})()`);
@@ -177,6 +180,7 @@ check('Heimgeh-Stufen: Hochrechnung 60 Opt. in 20 Std. + 10 Std. Rest = 90', ph.
 check('Heimgeh-Stufen: Teilzeit 20 Std./Woche → Ziel Stufe 1 = 60, 70 Opt. = Ziel erreicht', ph.std === 20 && ph.t1, ph.ist);
 check('Heimgeh-Stufen: CR fehlt → Ziel Stufe 3 = 70, fehlende Punkte in der Unterzeile', ph.t2, ph.ist);
 check('Heimgeh-Stufen: Σ-Zeile (140 Opt., Ziele 130)', ph.sum, ph.ist);
+check('Heimgeh-Stufen: Ø-Zeile (70 Opt., Ziel 65 je Agent)', ph.avg, ph.ist);
 check('Heimgeh-Stufen: Standard-Agents Olching ohne VLC', ph.def);
 // 5e) Box 3 Formkurve: Δ und Trend-Regel (−10 % / −3 Pkt, 2+ KPIs), Grenzen gerundet wie angezeigt
 //   K1 vorher 4 Wochen je Werktag 32 Opt., 12 OEM / 8 NEF, Marge 800 → 4,0 Opt./Std., 60 %, €25; jetzt 28 Opt., 14 / 11, Marge 700 → 3,5, 56 %, €25
@@ -193,6 +197,7 @@ const pk = await page.evaluate(`(function(){var r={},c=pbCfg(),v={tage:20,oph:4,
   r.zeile=!!a&&v1(1)==='3,5'&&v1(2)==='▼ −12 %'&&v1(3)==='56 %'&&v1(4)==='▼ −4 Pkt'&&v1(6)==='± 0 Pkt'&&v1(7)==='€25'&&v1(10).indexOf('fällt ab')>=0&&a.children[2].className.indexOf('pf-bad')>=0&&a.children[4].className.indexOf('pf-bad')>=0;
   r.weekly=!!a&&!!a.querySelector('button.pk-weekly[onclick*="pkWeekly(\\'k1\\')"]');
   r.sum=!!tr[1]&&tr[1].className==='pf-sum'&&tr[1].children[1].firstElementChild.textContent==='3,5';
+  r.avg=!!tr[2]&&tr[2].className==='pf-avg'&&tr[2].children[1].firstElementChild.textContent==='3,5';
   r.kachel=!!box&&box.textContent.indexOf('vorher 4,0')>=0;
   pkSetF('auf');r.filter=document.getElementById('pbBox_k').textContent.indexOf('Niemand steigt')>=0;pkSetF('alle');
   PB.ids.k=null;PB.open.q=true;PB.open.h=true;overviewPerfBoxOpen=true;employees=employees.filter(function(e){return e.id!=='k1';});delete performance.k1;rerenderOverviewContext();return r;})()`);
@@ -201,6 +206,7 @@ check('Formkurve: Δ Opt./Std. −12,5 %, CR −4 / −1 Pkt, Marge/Opt. −4 %'
 check('Formkurve: Zeile K1 (3,5 / ▼ −12 % / 56 % / ▼ −4 Pkt), Markierung, Trend „fällt ab“', pk.zeile, pk.ist);
 check('Formkurve: Knopf „Weekly planen“ bei „fällt ab“', pk.weekly);
 check('Formkurve: Σ Team und Kachel mit Vorher-Wert', pk.sum && pk.kachel);
+check('Formkurve: Ø-Zeile unter Σ Team', pk.avg);
 check('Formkurve: Filter „Steigen“', pk.filter);
 
 
