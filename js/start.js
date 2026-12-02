@@ -2,7 +2,7 @@
 // Wird als LETZTE Datei geladen; alle Funktionen sind dann schon da.
 // ── Wächter (eigener, neuer Code – nicht aus der alten index.html): fehlt eine Programmdatei, nicht halb starten ──
 (function(){
-  var fehlt=[['config.js',typeof SUPABASE_URL],['shared/figuren.js',typeof kidSvg],['js/core.js',typeof initAppAfterLogin],['js/kpi.js',typeof workHoursForDate],['js/ui.js',typeof renderMain],['js/zielvereinbarung.js',typeof zielTreeHtml],['js/uebersicht.js',typeof renderTeam],['js/mitarbeiter.js',typeof renderEmpDetail],['js/popup.js',typeof puInit],['js/dashboard.js',typeof renderDashboard],['js/provision.js',typeof calculateProvision],['js/einstellungen.js',typeof renderEinstellungen],['js/live-menue.js',typeof renderLive],['js/import.js',typeof importCSV],['js/kalender.js',typeof renderKalender],['js/aufgaben.js',typeof renderAufgaben],['js/telefonate.js',typeof renderTelefonate]].filter(function(x){return x[1]==='undefined';}).map(function(x){return x[0];});
+  var fehlt=[['config.js',typeof SUPABASE_URL],['shared/figuren.js',typeof kidSvg],['js/core.js',typeof initAppAfterLogin],['js/kpi.js',typeof workHoursForDate],['js/ui.js',typeof renderMain],['js/zielvereinbarung.js',typeof zielTreeHtml],['js/uebersicht.js',typeof renderTeam],['js/mitarbeiter.js',typeof renderEmpDetail],['js/popup.js',typeof puInit],['js/dashboard.js',typeof renderDashboard],['js/provision.js',typeof calculateProvision],['js/einstellungen.js',typeof renderEinstellungen],['js/live-menue.js',typeof renderLive],['js/import.js',typeof importCSV],['js/kalender.js',typeof renderKalender],['js/aufgaben.js',typeof renderAufgaben],['js/telefonate.js',typeof renderTelefonate],['js/perfboxen.js',typeof pqBoxHtml]].filter(function(x){return x[1]==='undefined';}).map(function(x){return x[0];});
   if(!fehlt.length)return;
   var zeige=function(){var d=document.createElement('div');d.id='sosLadeFehler';d.setAttribute('role','alert');
     d.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(29,28,26,.55);display:flex;align-items:center;justify-content:center;font-family:Urbanist,sans-serif';
@@ -108,6 +108,10 @@ var _bannerRotationOrder=['performance','overview','ziel','coaching','activity',
 var BANNER_TITLES={performance:'Performance',overview:'Overview',ziel:'Zielvereinbarung',coaching:'Coaching',activity:'Aktivitäten',kalender:'Kalender',aufgaben:'Aufgaben',telefonate:'Telefonate'};
 // Menü „Telefonate“ (js/telefonate.js): offen/zu je Box, Filter, Zwischenspeicher der Auswertungen
 var TEL={a:true,e:true,c:true,d:true,stK:'er',avg:'ges',aTeam:'',aEmp:'',per:'tag',vper:'monat',eper:'tage',dir:'aus',att:'alle',team:'',emp:'',cache:{},_rt:null};
+// Menü Performance, Boxen unter „Performance“ (js/perfboxen.js): auf/zu (gemerkt), Agents je Box, offenes Auswahlfeld, Filter, Zwischenspeicher
+var PB={open:{q:true,h:true,k:true},ids:{},dd:'',qVon:null,qBis:null,qTeam:'',qCache:{}};
+try{var _pbOpen=JSON.parse(localStorage.getItem('sos_pbOpen')||'null');if(_pbOpen)Object.keys(_pbOpen).forEach(function(k){PB.open[k]=!!_pbOpen[k];});}catch(e){}
+document.addEventListener('click',function(){if(!PB.dd)return;PB.dd='';document.querySelectorAll('.pb-dd-panel').forEach(function(p){p.style.display='none';});});
 var _bannerRotationTimer=null;
 var overviewToDate=null;   // Bis-Datum (Overview Performance-Tabelle), null = Standard (Monatsende/heute)
 var coachCalYear=null, coachCalMonthIdx=null; // Kalender-Monatsnavigation SFP Coaching (init. beim ersten Rendern auf aktuellen Monat)

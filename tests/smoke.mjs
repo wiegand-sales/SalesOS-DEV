@@ -123,6 +123,36 @@ check('Performance-Box: 18 Spalten, Trennlinie vor Opt./Std. (nicht vor OEM), NE
 check('Performance-Box: Markierung nur bei gepflegtem Ziel', pf.mitZiel && pf.ohneZiel, JSON.stringify({mit:pf.mitZiel,ohne:pf.ohneZiel}));
 check('Performance-Box: Unterzeilen in Ø-Ansichten gerundet', pf.rund_durchschnitt_mitarbeiter && pf.rund_durchschnitt_tag, JSON.stringify(pf));
 check('Performance-Box: Diagramm mit Ø Jahr und hinterlegtem Zeitraum', pf.oJahr && pf.band);
+// 5c) Box 1 Abschlussqualität (Teil 2): feste Rohzeilen im laufenden Monat
+//   MA 1: 2 Tage, 20 Aufträge, Marge 2.000 €, Rabatt Telefon 300 € (5×), Shop 50 € (1×), 1 Storno, 1 Widerruf → 17,5 % / 5,0 % / 5,0 %, 30 je 100
+//   MA 2: 1 Tag, 40 Aufträge, Marge 4.000 €, Rabatt Telefon 240 € (4×) → 6,0 %; Σ 590 / 6.000 = 9,8 %, 10 Rabatte je 60 Aufträge = 17, Marge vor Rabatt 6.590 €
+const pq = await page.evaluate(`(function(){var r={},q=pqRange(),d0=q.von,d1=pbDs(new Date(new Date(q.von+'T12:00:00').getTime()+864e5));
+  var raw=[{employee_id:'e1',date:d0,oem_gesamt:10,gesamt_margenerhoehung:1000,oem_rabatte_summe:100,oem_rabatte_anzahl:2,oem_shop_rabatte_summe:50,oem_shop_rabatte_anzahl:1,gesamt_storniert:1,gesamt_widerrufen:0,oem_umsatz:3000},
+    {employee_id:'e1',date:d1,oem_gesamt:8,ups_gesamt:2,gesamt_margenerhoehung:1000,oem_rabatte_summe:150,oem_rabatte_anzahl:2,wka_oem_rabatte_summe:50,wka_oem_rabatte_anzahl:1,gesamt_storniert:0,gesamt_widerrufen:1},
+    {employee_id:'e2',date:d0,oem_gesamt:40,gesamt_margenerhoehung:4000,ups_rabatte_summe:240,ups_rabatte_anzahl:4}];
+  PB.qCache={};PB.qCache[q.von+'|'+q.bis]={t:Date.now(),laedt:false,by:pqAggregate(raw)};PB.open.q=true;PB.qTeam='';PB.ids={};overviewPerfBoxOpen=false;selectWiegandSub('overview');
+  var box=document.getElementById('pbBox_q'),rows=box?[].slice.call(box.querySelectorAll('.pq-tbl tbody tr')):[],v=function(tr,i){return tr.children[i].firstElementChild.textContent;};
+  r.box=!!box&&box.textContent.indexOf('Abschlussqualität')>=0;r.n=rows.length;
+  var e1=rows[0],e2=rows[1],s=rows[2];
+  r.e1=!!e1&&e1.children[0].textContent.indexOf('MA 1')===0&&v(e1,1)==='20'&&v(e1,4)==='30'&&v(e1,7)==='17,5 %'&&v(e1,9)==='5,0 %'&&v(e1,10)==='5,0 %'&&v(e1,8)==='€58';
+  r.e1Bad=!!e1&&[7,9,10].every(function(i){return e1.children[i].className.indexOf('pf-bad')>=0;});
+  r.e2=!!e2&&e2.children[0].textContent.indexOf('MA 2')===0&&v(e2,7)==='6,0 %'&&e2.querySelectorAll('.pf-bad').length===0;
+  r.sum=!!s&&s.className==='pf-sum'&&v(s,1)==='60'&&v(s,4)==='17'&&v(s,7)==='9,8 %'&&v(s,11)==='€6,6k'&&s.querySelectorAll('.pf-bad').length===0;
+  r.ist=rows.map(function(tr){return [1,4,7,8,9,10,11].map(function(i){return v(tr,i);}).join('/');}).join(' | ');
+  r.kachel=!!box&&box.textContent.indexOf('€9,8')>=0&&box.textContent.indexOf('1 Agent darüber')>=0;
+  r.status=!!box&&box.textContent.indexOf('1 von 2 Agents')>=0;
+  pqSetTeam('SR');r.team=document.getElementById('pbBox_q').textContent.indexOf('Keine Aufträge')>=0;pqSetTeam('alle');
+  selectSettingsSub('perfboxen');r.einst=!!document.getElementById('pb-pqRabatt');selectWiegandSub('overview');
+  pbToggle('q');r.zu=!PB.open.q&&document.getElementById('pbBox_q').textContent.indexOf('zum Aufklappen klicken')>=0;try{r.gemerkt=JSON.parse(localStorage.getItem('sos_pbOpen')).q===false;}catch(e){r.gemerkt='kein localStorage';}pbToggle('q');
+  overviewPerfBoxOpen=true;rerenderOverviewContext();return r;})()`);
+check('Abschlussqualität: Box unter „Performance“, nur Agents mit Aufträgen', pq.box && pq.n === 3, JSON.stringify(pq));
+check('Abschlussqualität: MA 1 Rabatt/Marge 17,5 %, Storno/Widerruf 5,0 %, 30 Rabatte je 100, Ø Rabatt €58', pq.e1, pq.ist);
+check('Abschlussqualität: Markierung über Grenze (Rabatt > 15 %, Storno/Widerruf ≥ 3 %)', pq.e1Bad && pq.e2);
+check('Abschlussqualität: Σ erst summieren, dann teilen (9,8 %, 17 je 100, Marge vor Rabatt €6,6k)', pq.sum, pq.ist);
+check('Abschlussqualität: Kachel und Statuszeile', pq.kachel && pq.status);
+check('Abschlussqualität: Team-Filter SR', pq.team);
+check('Abschlussqualität: Einstellungen › Performance-Boxen', pq.einst);
+check('Abschlussqualität: zuklappbar, Zustand gemerkt', pq.zu && pq.gemerkt === true, String(pq.gemerkt));
 
 
 // 6) Browser-Zurück springt in die vorherige Maske

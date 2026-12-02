@@ -1128,7 +1128,7 @@ function buildOverviewTab(liste,section,skipBanner,skipChart,hideMemberCol){
 
   // Team-Ansicht (Menü Performance): Diagramm und Tabelle in einer Box (perfBoxHtml). Die eingebettete
   // Tabelle auf der Mitarbeiterseite (hideMemberCol) nutzt weiter die Tabelle unten.
-  if(!hideMemberCol)return h+perfBoxHtml(visible,selectedEmps,effFrom,effTo);
+  if(!hideMemberCol)return h+perfBoxHtml(visible,selectedEmps,effFrom,effTo)+pqBoxHtml(visible);
 
 
   var selLabel=overviewDisplayMode==='gesamt'?'Team gesamt ('+selectedEmps.length+')':overviewDisplayMode==='durchschnitt_mitarbeiter'?'Ø pro Mitarbeiter ('+selectedEmps.length+')':overviewDisplayMode==='durchschnitt_tag'?'Ø pro Einsatztag ('+selectedEmps.length+')':(!isAll?emp.name:(selectedEmps.length===visible.length?'Alle Mitarbeiter':selectedEmps.length+' Mitarbeiter ausgewählt'));
