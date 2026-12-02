@@ -2091,10 +2091,7 @@ function perfQuickKey(effFrom,effTo){var t=today(),d=new Date(t+'T00:00:00Z'),do
 function perfBoxHtml(visible,sel,effFrom,effTo){
   var op=!!overviewPerfBoxOpen,metric=overviewChartMetric,G=overviewPerfGroup,year=today().slice(0,4);
   var md=perfMetricDefs(),mc=md.find(function(m){return m.k===metric;});
-  var agLbl=sel.length===visible.length?'alle Agents':sel.length===1?esc(sel[0].name):sel.length+' Agents';
-  var sub='Diagramm: Geschäftsjahr '+year+' · Tabelle: '+pfRangeLabel(effFrom,effTo)+' je '+({day:'Tag',week:'Woche',month:'Monat'}[G]||'Monat')+' · '+agLbl;
-  var rechts='<span style="font-size:12px;color:#7A7068;margin-right:4px">'+sub+'</span>'
-    +telDd('ovChartMetric','Kennzahl',esc(mc?mc.l:'Kennzahl'),md.map(function(m){return {v:m.k,l:m.l};}),metric,'setOverviewChartMetric',false)
+  var rechts=telDd('ovChartMetric','Kennzahl',esc(mc?mc.l:'Kennzahl'),md.map(function(m){return {v:m.k,l:m.l};}),metric,'setOverviewChartMetric',false)
     +perfAgentsHtml(visible,sel)
     +telSeg([['individual','Einzeln'],['gesamt','Gesamt'],['durchschnitt_mitarbeiter','Ø Mitarbeiter'],['durchschnitt_tag','Ø Einsatztag']],overviewDisplayMode,'setOverviewDisplayMode',10)
     +telSeg([['day','Tag'],['week','Woche'],['month','Monat']],G,'setOverviewPerfGroup',11)
@@ -2165,9 +2162,9 @@ function perfCells(c,T,emp){
   var sh=function(a){return o>0?pc(a,o):null;};
   return [
     {v:aph==null?'–':pfF1(aph),s:pfNum(c.akt),bad:T&&aph!=null&&pfBad(r1(aph),T0.oem_aktivitaeten),tip:pfTip('Akt./Std. = Aktivitäten / Stunden','Aktivitäten',pfNum(c.akt),'Stunden',pfF1(h),'Akt./Std.',aph==null?'–':pfF1(aph))},
-    {v:pt(ne),s:pfNum(c.notR),bad:T&&pfBad(ne,T0.notReached),tip:pfTip('NE = NE / Aktivitäten','NE',pfNum(c.notR),'Aktivitäten',pfNum(c.akt),'NE-Quote',pt(ne))},
-    {v:pt(nm),s:pfNum(c.notP),bad:T&&pfBad(nm,T0.notPossible),tip:pfTip('NM = NM / Aktivitäten','NM',pfNum(c.notP),'Aktivitäten',pfNum(c.akt),'NM-Quote',pt(nm))},
-    {v:pt(nef),s:pfNum(c.notS),bad:T&&pfBad(nef,T0.notSuccessful),tip:pfTip('NEF = NEF / (NEF + Opt.Ges.)','NEF',pfNum(c.notS),'Opt.Ges.',pfNum(o),'NEF-Quote',pt(nef))},
+    {v:pt(ne),s:pfNum(c.notR),tip:pfTip('NE = NE / Aktivitäten','NE',pfNum(c.notR),'Aktivitäten',pfNum(c.akt),'NE-Quote',pt(ne))},
+    {v:pt(nm),s:pfNum(c.notP),tip:pfTip('NM = NM / Aktivitäten','NM',pfNum(c.notP),'Aktivitäten',pfNum(c.akt),'NM-Quote',pt(nm))},
+    {v:pt(nef),s:pfNum(c.notS),tip:pfTip('NEF = NEF / (NEF + Opt.Ges.)','NEF',pfNum(c.notS),'Opt.Ges.',pfNum(o),'NEF-Quote',pt(nef))},
     {v:pt(sh(c.oem)),s:pfNum(c.oem),tip:pfTip('OEM = Opt.OEM / Opt.Ges.','Opt.OEM',pfNum(c.oem),'Opt.Ges.',pfNum(o),'Anteil',pt(sh(c.oem)))},
     {v:pt(sh(c.ups)),s:pfNum(c.ups),tip:pfTip('Upsells = Opt.Upsells / Opt.Ges.','Opt.Upsells',pfNum(c.ups),'Opt.Ges.',pfNum(o),'Anteil',pt(sh(c.ups)))},
     {v:pt(sh(c.wka)),s:pfNum(c.wka),tip:pfTip('WKA = Opt.WKA / Opt.Ges.','Opt.WKA',pfNum(c.wka),'Opt.Ges.',pfNum(o),'Anteil',pt(sh(c.wka)))},
@@ -2180,7 +2177,7 @@ function perfCells(c,T,emp){
     {v:pt(an),s:pfNum(c.aN),bad:T&&pfBad(an,tA),tip:pfTip('Anteil Fokus ('+(PROV_FOCUS_TAG[fc.an]||'OEM')+') = Opt. Fokus / Opt.Ges.','Opt. Fokus',pfNum(c.aN),'Opt.Ges.',pfNum(o),'Anteil',pt(an))},
     {v:pfEur(c.marge),s:o>0?'Ø '+pfEur(c.marge/o):'–',tip:' onmouseenter="showBreakdownTooltip(event,\'Marge Ges. Aufschlüsselung\',\''+pfEur(c.mOEM)+'\',\''+pfEur(c.mUps)+'\',\''+pfEur(c.mWka)+'\')" onmousemove="positionCrTooltip(event)" onmouseleave="hideCrTooltip()"'}];}
 function perfTd(c,i,extra,bold){
-  var kpi=i>=8&&i<=13,sep=(i===4||i===8||i===14)?'border-left:1px solid #DDD6CC;':'';
+  var kpi=i>=8&&i<=13,sep=(i===8||i===14)?'border-left:1px solid #DDD6CC;':'';
   var bg=c.bad?'background:#F7D7CA;box-shadow:inset 0 0 0 1.5px #F08566;':(extra.bg?'background:'+extra.bg+';':kpi?'background:#ECE8E0;':'');
   return '<td'+(c.bad?' class="pf-bad"':'')+(c.tip||'')+' style="padding:0 6px;height:58px;box-sizing:border-box;text-align:right;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;cursor:help;'+sep+bg+(extra.top||'')+'">'
     +'<div style="font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;font-weight:'+(c.bad||bold?700:500)+';color:'+(c.bad?'#B4401A':'#2B2724')+'">'+c.v+'</div>'
@@ -2205,7 +2202,7 @@ function perfTableHtml(sel,effFrom,effTo){
   var cols=[['Mitarbeiter','name',132],['Zeitraum','period',112],['Akt./Std.','aktPerH'],['NE','notR'],['NM','notP'],['NEF','notS'],['OEM','convOEM'],['Upsells','ups'],['WKA','wka_gesamt_yes'],['Opt. ges.','optGes'],['Opt./Std.','optPerH2'],['CR Fokus','crOEM'],['CR TW','crTW'],['CR SY/MY','crSyMy'],['CR MY','crMY'],['Ant. Fokus','anteilOEM'],['Marge ges.','marge'],['Aktion',null,112]];
   var th='padding:0 6px;height:40px;box-sizing:border-box;font-size:10px;line-height:1.25;font-weight:700;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#7A7068;text-align:right;vertical-align:middle;border-bottom:1px solid #DDD6CC;background:#EFECE5;user-select:none;';
   var s='<div style="overflow-x:auto;border:1px solid #E4E0D6;border-radius:12px"><table class="pf-tbl" style="width:100%;min-width:1280px;table-layout:fixed;border-collapse:collapse"><thead><tr>';
-  cols.forEach(function(c,i){var on=sk&&sk===c[1];s+='<th'+(c[1]?' onclick="setOverviewPerfSort(\''+c[1]+'\')"':'')+' style="'+th+(i<2?'text-align:left;':'')+(c[2]?'width:'+c[2]+'px;':'')+(c[1]?'cursor:pointer;':'')+(i>=10&&i<=15?'background:#E6E1D8;':'')+(i===6||i===10||i===16?'border-left:1px solid #DDD6CC;':'')+(on?'color:#B5513A;':'')+'">'+c[0]+(on?(overviewPerfSortDir==='asc'?' ▲':' ▼'):'')+'</th>';});
+  cols.forEach(function(c,i){var on=sk&&sk===c[1];s+='<th'+(c[1]?' onclick="setOverviewPerfSort(\''+c[1]+'\')"':'')+' style="'+th+(i<2?'text-align:left;':'')+(c[2]?'width:'+c[2]+'px;':'')+(c[1]?'cursor:pointer;':'')+(i>=10&&i<=15?'background:#E6E1D8;':'')+(i===10||i===16?'border-left:1px solid #DDD6CC;':'')+(on?'color:#B5513A;':'')+'">'+c[0]+(on?(overviewPerfSortDir==='asc'?' ▲':' ▼'):'')+'</th>';});
   s+='</tr></thead><tbody>';
   var cnt={};R.forEach(function(c){cnt[c.it.emp.id]=(cnt[c.it.emp.id]||0)+1;});var multi=Object.keys(cnt).some(function(k){return cnt[k]>1;});
   var tdL='padding:0 6px;height:58px;box-sizing:border-box;text-align:left;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;';

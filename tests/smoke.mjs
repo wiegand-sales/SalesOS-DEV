@@ -106,7 +106,7 @@ const pf = await page.evaluate(`(function(){var r={},vm=new Date(today().slice(0
   vis.forEach(function(e){var L=(performance[e.id]||[]).filter(function(x){return x.date>=mb.from&&x.date<=mb.to;});if(!L.length)return;L.forEach(function(x){O+=x.optGesamt;});H+=perfHoursForDates(e,L.map(function(x){return x.date;}));});
   r.sumOptStd=!!sum&&txt(sum,10)===pfF1(O/H);r.sumOptStdIst=sum?txt(sum,10)+' / '+pfF1(O/H):'';
   r.avgQuoten=!!sum&&!!avg&&[3,4,5,6,7,8,10,11,12,13,14,15].every(function(i){return txt(sum,i)===txt(avg,i);});
-  r.trennlinien=getComputedStyle(document.querySelector('.pf-tbl thead th:nth-child(7)')).borderLeftStyle==='solid'&&document.querySelectorAll('.pf-tbl thead th').length===18;
+  r.trennlinien=getComputedStyle(document.querySelector('.pf-tbl thead th:nth-child(7)')).borderLeftStyle!=='solid'&&getComputedStyle(document.querySelector('.pf-tbl thead th:nth-child(11)')).borderLeftStyle==='solid'&&document.querySelectorAll('.pf-tbl tbody td.pf-bad[onmouseenter*="NE"]').length===0&&document.querySelector('.pf-box').textContent.indexOf('Geschäftsjahr')<0&&document.querySelectorAll('.pf-tbl thead th').length===18;
   // Markierung nur bei gepflegtem Ziel (CR Fokus von MA 1)
   var e=employees[0],sv=e.provisionSettings,cell=function(){var tr=[].slice.call(document.querySelectorAll('.pf-tbl tbody tr')).filter(function(t){var d=t.querySelector('td div[title]');return d&&d.getAttribute('title')==='MA 1';})[0];return tr?tr.children[11].className:'?';};
   e.provisionSettings={monat3plus:{aktivitaeten:20,crOem:100}};rerenderOverviewContext();r.mitZiel=cell().indexOf('pf-bad')>=0;
@@ -119,7 +119,7 @@ const pf = await page.evaluate(`(function(){var r={},vm=new Date(today().slice(0
 check('Performance-Box: CR Fokus = Σ OEM / (Σ OEM + Σ NEF)', pf.crFokus, JSON.stringify(pf));
 check('Performance-Box: Σ Opt./Std. = Σ Opt. / Σ Stunden', pf.sumOptStd, pf.sumOptStdIst);
 check('Performance-Box: Ø-Zeile Quoten = Σ-Quoten', pf.avgQuoten);
-check('Performance-Box: 18 Spalten, Trennlinie vor OEM', pf.trennlinien);
+check('Performance-Box: 18 Spalten, Trennlinie vor Opt./Std. (nicht vor OEM), NE/NM/NEF ohne Markierung, kein Untertitel', pf.trennlinien);
 check('Performance-Box: Markierung nur bei gepflegtem Ziel', pf.mitZiel && pf.ohneZiel, JSON.stringify({mit:pf.mitZiel,ohne:pf.ohneZiel}));
 check('Performance-Box: Unterzeilen in Ø-Ansichten gerundet', pf.rund_durchschnitt_mitarbeiter && pf.rund_durchschnitt_tag, JSON.stringify(pf));
 check('Performance-Box: Diagramm mit Ø Jahr und hinterlegtem Zeitraum', pf.oJahr && pf.band);
