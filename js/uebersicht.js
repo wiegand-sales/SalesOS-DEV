@@ -2034,7 +2034,7 @@ function perfChartData(liste,metric,group,effFrom,effTo,single){
   var S=P.map(function(w){return w.from>t?null:chartSumsForRange(liste,w.from,w.to);});
   var defs=perfChartSeries(metric),colors=['#F08566','#5E5751','#A89C8E','#C9BFB2'];
   var datasets=defs.map(function(d,i){return {label:d[1],data:S.map(function(x){return x?d[0](x):null;}),borderColor:colors[i],backgroundColor:colors[i]+'22',
-    fill:i===0,tension:0.35,pointRadius:P.length<=16?3:0,pointBackgroundColor:colors[i],borderWidth:i===0?2.5:2,spanGaps:false,order:i===0?1:2,borderDash:i===3?[5,4]:[]};});
+    fill:i===0,tension:0,pointRadius:P.length<=16?3:0,pointBackgroundColor:colors[i],borderWidth:i===0?2.5:2,spanGaps:false,order:i===0?1:2,borderDash:i===3?[5,4]:[]};});
   // Ø Jahr: abgeschlossene Abschnitte (ohne den laufenden); Mengen = Summe ÷ Anzahl Abschnitte, Quoten aus den Jahressummen
   var hat=function(x){return !!x&&(x.akt+x.oem+x.ups+x.wka+x.margeGes)>0;},idx=[];S.forEach(function(x,i){if(hat(x)&&P[i].to<t)idx.push(i);});if(!idx.length)S.forEach(function(x,i){if(hat(x))idx.push(i);}); // nur Abschnitte mit Daten
   var avg=null;if(idx.length){var acc={};idx.forEach(function(i){Object.keys(S[i]).forEach(function(k){acc[k]=(acc[k]||0)+S[i][k];});});var v=defs[0][0](acc);avg=v==null?null:(isRate?v:v/idx.length);}
