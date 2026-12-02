@@ -178,6 +178,30 @@ check('Heimgeh-Stufen: Teilzeit 20 Std./Woche → Ziel Stufe 1 = 60, 70 Opt. = Z
 check('Heimgeh-Stufen: CR fehlt → Ziel Stufe 3 = 70, fehlende Punkte in der Unterzeile', ph.t2, ph.ist);
 check('Heimgeh-Stufen: Σ-Zeile (140 Opt., Ziele 130)', ph.sum, ph.ist);
 check('Heimgeh-Stufen: Standard-Agents Olching ohne VLC', ph.def);
+// 5e) Box 3 Formkurve: Δ und Trend-Regel (−10 % / −3 Pkt, 2+ KPIs), Grenzen gerundet wie angezeigt
+//   K1 vorher 4 Wochen je Werktag 32 Opt., 12 OEM / 8 NEF, Marge 800 → 4,0 Opt./Std., 60 %, €25; jetzt 28 Opt., 14 / 11, Marge 700 → 3,5, 56 %, €25
+//   → Opt./Std. −12,5 % und CR Fokus −4 Pkt = 2 KPIs → „fällt ab“ mit Knopf „Weekly planen“
+const pk = await page.evaluate(`(function(){var r={},c=pbCfg(),v={tage:20,oph:4,cf:60,cm:30,mpo:25},t=function(j,vv){return pkTrend(vv||v,j,c).trend;};
+  r.regel=[t({oph:3.5,cf:56,cm:29,mpo:24}),t({oph:4.5,cf:64,cm:30,mpo:25}),t({oph:4.5,cf:56,cm:30,mpo:25}),t({oph:3.62,cf:57,cm:30,mpo:25}),t({oph:3.6,cf:57,cm:30,mpo:25}),t({oph:3,cf:50,cm:20,mpo:20},{tage:7,oph:4,cf:60,cm:30,mpo:25}),pkTrend(null,{oph:3},c).trend].join(',');
+  var d=pkTrend(v,{oph:3.5,cf:56,cm:29,mpo:24},c).d;r.delta=[d.oph,d.cf,d.cm,d.mpo].join('/');
+  var P=pkPerioden(4),rows=[],mk=function(von,bis,o){for(var x=von;x<=bis;x=kalAdd(x,1)){var w=new Date(x+'T12:00:00').getDay();if(w===0||w===6)continue;rows.push({date:x,optGesamt:o[0],convOEM:o[1],notSuccessful:o[2],convMY:3,convSY:3,convYes:4,convTW:0,ups_yes:0,wka_gesamt_yes:0,upsNichtErfolgreich:0,wkaOemNichtErfolgreich:0,wkaUpsNichtErfolgreich:0,wkaOemBeendet:0,wkaUpsBeendet:0,margeGesamt:o[3],gesamtAktivitaeten:60});}};
+  mk(P.v.von,P.v.bis,[32,12,8,800]);mk(P.j.von,P.j.bis,[28,14,11,700]);
+  employees.push({id:'k1',name:'K1 Test',role:'SR',phase:'Aktiv',active:true,color:0,hours:40,startDate:'2025-01-01',targets:{},provisionSettings:{}});performance.k1=rows;
+  PB.open.k=true;PB.ids.k=['k1'];PB.kWin='4';PB.kF='alle';overviewPerfBoxOpen=false;PB.open.q=false;PB.open.h=false;selectWiegandSub('overview');
+  var box=document.getElementById('pbBox_k'),tr=box?[].slice.call(box.querySelectorAll('.pk-tbl tbody tr')):[],a=tr[0],v1=function(i){return a.children[i].firstElementChild?a.children[i].firstElementChild.textContent:a.children[i].textContent;};
+  r.ist=a?[1,2,3,4,5,6,7,8,9,10].map(v1).join(' | '):'';
+  r.zeile=!!a&&v1(1)==='3,5'&&v1(2)==='▼ −12 %'&&v1(3)==='56 %'&&v1(4)==='▼ −4 Pkt'&&v1(6)==='± 0 Pkt'&&v1(7)==='€25'&&v1(10).indexOf('fällt ab')>=0&&a.children[2].className.indexOf('pf-bad')>=0&&a.children[4].className.indexOf('pf-bad')>=0;
+  r.weekly=!!a&&!!a.querySelector('button.pk-weekly[onclick*="pkWeekly(\\'k1\\')"]');
+  r.sum=!!tr[1]&&tr[1].className==='pf-sum'&&tr[1].children[1].firstElementChild.textContent==='3,5';
+  r.kachel=!!box&&box.textContent.indexOf('vorher 4,0')>=0;
+  pkSetF('auf');r.filter=document.getElementById('pbBox_k').textContent.indexOf('Niemand steigt')>=0;pkSetF('alle');
+  PB.ids.k=null;PB.open.q=true;PB.open.h=true;overviewPerfBoxOpen=true;employees=employees.filter(function(e){return e.id!=='k1';});delete performance.k1;rerenderOverviewContext();return r;})()`);
+check('Formkurve: Trend-Regel (fällt ab, steigt, stabil, Grenze gerundet, zu wenig Daten, neu)', pk.regel === 'fällt ab,steigt,stabil,stabil,fällt ab,zu wenig Daten,neu', pk.regel);
+check('Formkurve: Δ Opt./Std. −12,5 %, CR −4 / −1 Pkt, Marge/Opt. −4 %', pk.delta === '-12.5/-4/-1/-4', pk.delta);
+check('Formkurve: Zeile K1 (3,5 / ▼ −12 % / 56 % / ▼ −4 Pkt), Markierung, Trend „fällt ab“', pk.zeile, pk.ist);
+check('Formkurve: Knopf „Weekly planen“ bei „fällt ab“', pk.weekly);
+check('Formkurve: Σ Team und Kachel mit Vorher-Wert', pk.sum && pk.kachel);
+check('Formkurve: Filter „Steigen“', pk.filter);
 
 
 // 6) Browser-Zurück springt in die vorherige Maske

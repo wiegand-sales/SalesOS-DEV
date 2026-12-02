@@ -2,7 +2,7 @@
 // Box 1 Abschlussqualität (pq…). Nur Funktionen; Zustand PB steht in js/start.js.
 
 // ── Einstellungen (Einstellungen › Performance-Boxen, Schlüssel perfBoxConfig); fehlt der Schlüssel, gelten die Standards ──
-function pbCfg(){var d={pqRabatt:15,pqStorno:3,pqWiderruf:3,ph1f:3,ph1o:60,ph1m:30,ph2f:3.25,ph2o:55,ph2m:25,ph3f:3.5,ph3o:50,ph3m:20,phNoetig:4.5};
+function pbCfg(){var d={pqRabatt:15,pqStorno:3,pqWiderruf:3,ph1f:3,ph1o:60,ph1m:30,ph2f:3.25,ph2o:55,ph2m:25,ph3f:3.5,ph3o:50,ph3m:20,phNoetig:4.5,pkWin:4,pkOph:10,pkCr:3,pkMarge:10,pkMin:2,pkTage:8};
   var s=(typeof settings!=='undefined'&&settings.perfBoxConfig)||{};Object.keys(s).forEach(function(k){if(s[k]!==''&&s[k]!=null&&!isNaN(+s[k]))d[k]=+s[k];});return d;}
 function pbSaveCfg(k,v){var c=(settings.perfBoxConfig=settings.perfBoxConfig||{});c[k]=v===''?null:+v;saveSettingJson('perfBoxConfig',c,'Performance-Boxen geändert: '+k);}
 function buildPerfBoxSettingsHtml(){var c=pbCfg(),f=function(k,lab,hint,unit){return '<div><label for="pb-'+k+'">'+lab+'</label><div style="display:flex;align-items:center;gap:8px"><input id="pb-'+k+'" type="number" step="any" value="'+(c[k]==null?'':c[k])+'" style="max-width:120px" onchange="pbSaveCfg(\''+k+'\',this.value)"><span class="kal-note">'+(unit||'')+'</span></div>'+(hint?'<div class="kal-note" style="margin-top:4px">'+hint+'</div>':'')+'</div>';};
@@ -14,7 +14,15 @@ function buildPerfBoxSettingsHtml(){var c=pbCfg(),f=function(k,lab,hint,unit){re
     +sCard('','Heimgeh-Stufen','Regel für Box 2 im Menü Performance: Wochenziel = Opt./Std. × Wochenstunden laut Stammdaten (Vollzeit 40 Std.)','',
     [1,2,3].map(function(i){return '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end"><div style="grid-column:1/-1;font-weight:700;font-size:13px">Stufe '+i+' · Vollzeit '+pfNum(c['ph'+i+'f']*40)+' Opt. je Woche</div>'
       +f('ph'+i+'f','Opt./Std.','','Opt./Std.')+f('ph'+i+'o','CR Fokus ab','','%')+f('ph'+i+'m','CR MY ab','','%')+'</div>';}).join('')
-    +'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">'+f('phNoetig','Grenze „Nötig je Std.“','Darüber wird markiert.','Opt./Std.')+'</div>');}
+    +'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">'+f('phNoetig','Grenze „Nötig je Std.“','Darüber wird markiert.','Opt./Std.')+'</div>')
+    +sCard('','Formkurve','Trend-Regel für Box 3 im Menü Performance: letzte Wochen gegen die Wochen davor','',
+    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">'
+    +f('pkOph','Opt./Std. deutlich schlechter ab','Rückgang in % gegenüber vorher (besser: Anstieg um so viel).','%')
+    +f('pkMarge','Marge/Opt. deutlich schlechter ab','Rückgang in % gegenüber vorher.','%')
+    +f('pkCr','CR Fokus / CR MY deutlich schlechter ab','Rückgang in Prozentpunkten.','Punkte')
+    +f('pkMin','„Fällt ab“ ab','So viele KPIs deutlich schlechter; „steigt“ entsprechend besser und keiner schlechter.','KPIs')
+    +f('pkTage','Mindest-Einsatztage vorher','Darunter „zu wenig Daten“.','Tage')
+    +f('pkWin','Standard-Fenster','2, 4 oder 8 Wochen.','Wochen')+'</div>');}
 
 // ── gemeinsame Bausteine der drei Boxen ──
 function pbToggle(k){PB.open[k]=!PB.open[k];try{localStorage.setItem('sos_pbOpen',JSON.stringify(PB.open));}catch(e){}rerenderOverviewContext();}
@@ -295,4 +303,86 @@ function phTabelle(R,c,ST,lab){var t3=ST[ST.length-1];
     +pbTd(pfNum(O),pfF1(H)+' Std.',o)+pbTd(H>0?pfF1(O/H):'–','Opt./Std.',Object.assign({sep:true},o))+pbTd(p0(FD>0?FN/FD*100:null),pfNum(FN)+'/'+pfNum(FD),o)+pbTd(p0(Q>0?MY/Q*100:null),pfNum(MY)+'/'+pfNum(Q),o)
     +pbTd('','',Object.assign({sep:true},o))+pbTd(pfNum(Z),'Ziele gesamt',o)+pbTd(pfNum(F),'fehlen noch',o)+pbTd('','',o)+pbTd(pfNum(HO),'Hochrechnung Fr',Object.assign({sep:true},o))
     +'<td style="border-bottom:1px solid #E6E0D6;'+top+'background:#E4DFD6"></td></tr>';
+  return s+'</tbody></table></div>';}
+
+// ── Box 3 · Formkurve ──
+// Zeiträume: jetzt = letzte N abgeschlossene Wochen (Mo–So), vorher = die N Wochen davor
+function pkPerioden(n){var m0=pbRange('woche').von;return {j:{von:kalAdd(m0,-7*n),bis:kalAdd(m0,-1)},v:{von:kalAdd(m0,-14*n),bis:kalAdd(m0,-7*n-1)}};}
+function pkSetWin(w){PB.kWin=w;rerenderOverviewContext();}
+function pkSetF(f){PB.kF=f;rerenderOverviewContext();}
+// Kennzahlen eines Agents in einem Zeitraum (Rohzahlen summiert, CR wie im Board)
+function pkKpi(e,r){var L=(performance[e.id]||[]).filter(function(x){return x.date>=r.von&&x.date<=r.bis;});if(!L.length)return null;
+  var agg={};L.forEach(function(x){Object.keys(x).forEach(function(f){if(typeof x[f]==='number')agg[f]=(agg[f]||0)+x[f];});});
+  var dates=L.map(function(x){return x.date;}).sort(),h=perfHoursForDates(e,dates),k=perfRowCalc({g:{row:agg,dates:dates,key:r.von},emp:e,hours:h}),q=k.yes+k.sy+k.my;
+  return {tage:L.length,opt:k.opt,h:h,marge:k.marge,fN:k.fN,fD:k.fD,my:k.my,q:q,fk:PROV_FOCUS_TAG[k.fc.cr]||'OEM',oph:h>0?k.opt/h:null,cf:k.fD>0?k.fN/k.fD*100:null,cm:q>0?k.my/q*100:null,mpo:k.opt>0?k.marge/k.opt:null};}
+// Δ und Trend: Opt./Std. und Marge/Opt. in %, CR in Punkten; Grenzen gerundet wie angezeigt
+function pkTrend(v,j,c){if(!v)return {trend:'neu',d:null};if(v.tage<c.pkTage)return {trend:'zu wenig Daten',d:null};
+  var pz=function(a,b){return a!=null&&b!=null&&b!==0?(a-b)/b*100:null;},pp=function(a,b){return a!=null&&b!=null?a-b:null;};
+  var d={oph:pz(j.oph,v.oph),cf:pp(j.cf,v.cf),cm:pp(j.cm,v.cm),mpo:pz(j.mpo,v.mpo)},g={oph:c.pkOph,cf:c.pkCr,cm:c.pkCr,mpo:c.pkMarge},dn={},up={},nd=0,nu=0;
+  Object.keys(d).forEach(function(k){var x=d[k]==null?null:Math.round(d[k]);dn[k]=x!=null&&x<=-g[k];up[k]=x!=null&&x>=g[k];if(dn[k])nd++;if(up[k])nu++;});
+  return {d:d,dn:dn,up:up,nd:nd,nu:nu,trend:nd>=c.pkMin?'fällt ab':nu>=c.pkMin&&nd===0?'steigt':'stabil'};}
+function pkPfeil(v,pkt){if(v==null)return '–';var r=Math.round(v);return (r>0?'▲ +':r<0?'▼ −':'± ')+Math.abs(r)+(pkt?' Pkt':' %');}
+function pkBadge(t){var c=t==='fällt ab'?'background:#F7D7CA;color:#B4401A;box-shadow:inset 0 0 0 1.5px #F08566':t==='steigt'?'background:#3A3632;color:#fff':t==='stabil'?'background:#D3CBBF;color:#2B2724':'background:#EFECE5;color:#7A7068';
+  return '<span class="pk-badge" style="display:inline-block;border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:700;white-space:nowrap;'+c+'">'+t+'</span>';}
+// „Weekly planen“ wie bei den Aufgaben: Neue Session, Art Weekly, Mitarbeiter vorausgewählt
+function pkWeekly(id){window._puOpenNew=true;openNeuesCoachingModal(id);setTimeout(function(){puColOpen('ncSecNew');aufgPrefillSession('Weekly');if(typeof sfPreset==='function')sfPreset('Weekly',id);},80);}
+function pkBoxHtml(visible){
+  var c=pbCfg(),n=+(PB.kWin||c.pkWin||4),P=pkPerioden(n),f=PB.kF||'alle';
+  var rechts=pbAgentsHtml('k',visible)+telSeg([['2','2 Wo.'],['4','4 Wo.'],['8','8 Wo.']],String(n),'pkSetWin',11)+telSeg([['alle','Alle'],['ab','Fallen ab'],['auf','Steigen']],f,'pkSetF',11);
+  var lab='KW '+pbKw(P.j.von)+'–'+pbKw(P.j.bis)+' gegen KW '+pbKw(P.v.von)+'–'+pbKw(P.v.bis),sub='letzte '+n+' Wochen gegen die '+n+' davor';
+  if(!PB.open.k)return pbBox('k','Formkurve',sub,rechts,'');
+  var A=pbSel('k',visible).map(function(e){var j=pkKpi(e,P.j);if(!j)return null;var v=pkKpi(e,P.v),t=pkTrend(v,j,c);return {e:e,j:j,v:v,t:t,trend:t.trend};}).filter(Boolean);
+  if(!A.length)return pbBox('k','Formkurve',sub,rechts,pbLeer('Keine Daten in '+lab+'.'));
+  var rank={'fällt ab':0,'stabil':1,'steigt':2,'zu wenig Daten':3,'neu':4};
+  A.sort(function(a,b){return rank[a.trend]-rank[b.trend]||((a.t.d&&a.t.d.oph!=null?a.t.d.oph:0)-(b.t.d&&b.t.d.oph!=null?b.t.d.oph:0))||a.e.name.localeCompare(b.e.name,'de');});
+  var R=f==='ab'?A.filter(function(x){return x.trend==='fällt ab';}):f==='auf'?A.filter(function(x){return x.trend==='steigt';}):A;
+  var body=R.length?pkDiagramm(R,A,c,lab)+pkKacheln(A)+'<div style="margin-top:14px">'+pkTabelle(R,A,lab)+'</div>':pbLeer('Niemand '+(f==='ab'?'fällt ab':'steigt')+' in '+lab+'.')+pkKacheln(A);
+  return pbBox('k','Formkurve',sub,rechts,body);}
+function pkDiagramm(R,A,c,lab){var ab=A.filter(function(x){return x.trend==='fällt ab';}).length;
+  var mx=1;R.forEach(function(x){mx=Math.max(mx,x.j.oph||0,x.v&&x.v.oph||0);});mx*=1.15;var stp=mx>8?2:mx>4?1:0.5,ax=Math.ceil(mx/stp)*stp,H=240;
+  var leg=telLeg([{bg:'#D3CBBF',t:'Opt./Std. vorher'},{bg:'#3A3632',t:'Opt./Std. jetzt'},{bg:'#F08566',t:'fällt ab ('+c.pkMin+'+ KPIs)'}]);
+  var s='<div style="display:flex;align-items:center;font-size:11.5px;color:#5f594e"><span><b style="color:#B5513A">'+ab+' von '+A.length+' Agents</b> fallen ab · Grenze: Opt./Std. −'+pfNum(c.pkOph)+' %, Marge/Opt. −'+pfNum(c.pkMarge)+' %, CR −'+pfNum(c.pkCr)+' Punkte · ab '+pfNum(c.pkMin)+' KPIs „Weekly planen“ · '+lab+'</span>'+leg+'</div>';
+  s+=pbAchse('OPT. JE STUNDE',ax,stp,H,function(v){return pfNum(v);},R.map(function(x){var w=x.trend==='fällt ab',d=x.t.d,hv=x.v&&x.v.oph!=null&&d?100*x.v.oph/ax:0,hj=x.j.oph!=null?100*x.j.oph/ax:0;
+    var tip=x.e.name+' · '+lab+'\nOpt./Std.: '+(x.j.oph!=null?pfF1(x.j.oph):'–')+' (vorher '+(x.v&&x.v.oph!=null?pfF1(x.v.oph):'–')+')\nCR Fokus: '+pbP1(x.j.cf)+' (vorher '+(x.v?pbP1(x.v.cf):'–')+')\nCR MY: '+pbP1(x.j.cm)+' (vorher '+(x.v?pbP1(x.v.cm):'–')+')\nMarge/Opt.: '+(x.j.mpo!=null?pfEur(x.j.mpo):'–')+' (vorher '+(x.v&&x.v.mpo!=null?pfEur(x.v.mpo):'–')+')\nEinsatztage: '+x.j.tage+' (vorher '+(x.v?x.v.tage:0)+')';
+    var top=Math.max(hv,hj),lbl=d?pkPfeil(d.oph,false).replace(/^[▲▼±] /,''):x.trend;
+    return '<div'+telTip(tip)+' style="flex:1;min-width:0;height:100%;position:relative;cursor:default"><b style="position:absolute;left:0;right:0;bottom:calc('+top.toFixed(2)+'% + 3px);text-align:center;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;color:'+(w?'#B4401A':d?'#1d1c1a':'#9a948a')+'">'+lbl+'</b>'
+      +'<div style="position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:3px">'
+      +(hv>0?'<i style="display:block;width:30%;height:'+hv.toFixed(2)+'%;background:#D3CBBF;border-radius:3px 3px 0 0"></i>':'')
+      +'<i style="display:block;width:30%;height:'+hj.toFixed(2)+'%;background:'+(w?'#F08566':'#3A3632')+';border-radius:3px 3px 0 0"></i></div></div>';}).join(''));
+  var zeile=function(k,pkt){return R.map(function(x){var d=x.t.d,dn=x.t.dn&&x.t.dn[k],up=x.t.up&&x.t.up[k];return telPersTxt(d?pkPfeil(d[k],pkt):'–',dn?'color:#B4401A;font-weight:700':up?'color:#1d1c1a;font-weight:600':'color:#8A8078;font-weight:500');}).join('');};
+  s+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:2px">'+telPersRow('CR Fokus',22,zeile('cf',true))+telPersRow('CR MY',22,zeile('cm',true))+telPersRow('Marge/Opt.',22,zeile('mpo',false))
+    +'<div style="border-top:1px solid #DDD6CA;margin:8px 0 4px"></div>'
+    +telPersRow('Agents',24,R.map(function(x){return '<span title="'+esc(x.e.name)+'" style="flex:1;min-width:0;text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;font-size:12px;color:#1d1c1a">'+esc(telVorname(x.e))+'</span>';}).join(''))+'</div>';
+  return pbHull(s);}
+// Team-Summen über die Agents mit gültigem Vergleich (nicht „neu“ / „zu wenig Daten“): erst summieren, dann teilen
+function pkTeam(A){var V={opt:0,h:0,marge:0,my:0,q:0,fN:0,fD:0},J={opt:0,h:0,marge:0,my:0,q:0,fN:0,fD:0};
+  A.forEach(function(x){if(!x.t.d)return;Object.keys(V).forEach(function(k){V[k]+=x.v[k];J[k]+=x.j[k];});});
+  var k=function(o){return {opt:o.opt,h:o.h,oph:o.h>0?o.opt/o.h:null,cm:o.q>0?o.my/o.q*100:null,cf:o.fD>0?o.fN/o.fD*100:null,mpo:o.opt>0?o.marge/o.opt:null,marge:o.marge,my:o.my,q:o.q,fN:o.fN,fD:o.fD};};return {v:k(V),j:k(J)};}
+function pkKacheln(A){var T=pkTeam(A),ab=A.filter(function(x){return x.trend==='fällt ab';}).length,auf=A.filter(function(x){return x.trend==='steigt';}).length;
+  var dz=function(a,b){return a!=null&&b?pkPfeil((a-b)/b*100,false):'–';},dp=function(a,b){return a!=null&&b!=null?pkPfeil(a-b,true):'–';};
+  return telTiles([pbTile('Fallen ab',String(ab),'2+ KPIs deutlich schlechter'),pbTile('Steigen',String(auf),'2+ KPIs deutlich besser, keiner schlechter'),
+    pbTile('Opt./Std. Team',T.j.oph!=null?pfF1(T.j.oph):'–','vorher '+(T.v.oph!=null?pfF1(T.v.oph):'–')+' · '+dz(T.j.oph,T.v.oph)),
+    pbTile('CR MY Team',T.j.cm!=null?Math.round(T.j.cm)+' %':'–','vorher '+(T.v.cm!=null?Math.round(T.v.cm)+' %':'–')+' · '+dp(T.j.cm,T.v.cm)),
+    pbTile('Marge je Opt. Team',T.j.mpo!=null?pfEur(T.j.mpo):'–','vorher '+(T.v.mpo!=null?pfEur(T.v.mpo):'–')+' · '+dz(T.j.mpo,T.v.mpo))]);}
+function pkTabelle(R,A,lab){
+  var cols=['Opt./Std.','Δ','CR Fokus','Δ','CR MY','Δ','Marge/Opt.','Δ','Opt. jetzt','Trend','Aktion'];
+  var s='<div style="overflow-x:auto;border:1px solid #E4E0D6;border-radius:12px"><table class="pf-tbl pk-tbl" style="width:100%;min-width:1240px;table-layout:fixed;border-collapse:collapse"><thead><tr>'+pbTh('Mitarbeiter',{left:true,w:170});
+  cols.forEach(function(t,i){s+=pbTh(t,{kpi:i<=5,sep:i===0||i===2||i===4||i===6||i===8||i===9,w:i===10?124:i===9?110:0});});
+  s+='</tr></thead><tbody>';
+  var p0=function(v){return v==null?'–':Math.round(v)+' %';},eu=function(v){return v==null?'–':pfEur(v);},f1=function(v){return v==null?'–':pfF1(v);};
+  var zeile=function(j,v,t,info,first,o){var d=t.d,dn=t.dn||{};o=o||{};var X=function(e){return Object.assign({},o,e);};
+    return first+pbTd(f1(j.oph),'vorher '+(v?f1(v.oph):'–'),X({sep:true,kpi:true}))+pbTd(d?pkPfeil(d.oph,false):'–','',X({kpi:true,bad:dn.oph}))
+      +pbTd(p0(j.cf),'vorher '+(v?p0(v.cf):'–')+(info&&j.fk!=='OEM'?' · '+j.fk:''),X({sep:true,kpi:true}))+pbTd(d?pkPfeil(d.cf,true):'–','',X({kpi:true,bad:dn.cf}))
+      +pbTd(p0(j.cm),'vorher '+(v?p0(v.cm):'–'),X({sep:true,kpi:true}))+pbTd(d?pkPfeil(d.cm,true):'–','',X({kpi:true,bad:dn.cm}))
+      +pbTd(eu(j.mpo),'vorher '+(v?eu(v.mpo):'–'),X({sep:true}))+pbTd(d?pkPfeil(d.mpo,false):'–','',X({bad:dn.mpo}))
+      +pbTd(pfNum(j.opt),j.tage!=null?pfNum(j.tage)+(j.tage===1?' Tag':' Tage'):'',X({sep:true}));};
+  var td='padding:0 6px;height:58px;box-sizing:border-box;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;';
+  R.forEach(function(x){var e=x.e;
+    s+='<tr class="pf-row">'+zeile(x.j,x.v,x.t,true,pbNameTd(e,esc(e.role||'')+(x.j.fk!=='OEM'?' · Fokus '+x.j.fk:'')+(x.trend==='zu wenig Daten'?' · '+x.v.tage+' Tage vorher':'')))
+      +'<td style="'+td+'text-align:center;border-left:1px solid #DDD6CC">'+pkBadge(x.trend)+'</td>'
+      +'<td style="'+td+'text-align:right">'+(x.trend==='fällt ab'?'<button type="button" class="btn btn-sm btn-primary pk-weekly" style="height:34px;padding:0 12px" onclick="event.stopPropagation();pkWeekly(\''+e.id+'\')">Weekly planen</button>':'')+'</td></tr>';});
+  var T=pkTeam(A),tt=pkTrend(Object.assign({tage:1e9},T.v),T.j,Object.assign({},pbCfg(),{pkMin:99})),top='border-top:2px solid #3A3632;',n=A.filter(function(x){return x.t.d;}).length;
+  tt.dn={};
+  s+='<tr class="pf-sum">'+zeile(Object.assign({tage:null,fk:'OEM'},T.j),T.v,tt,false,'<td style="'+td+'text-align:left;'+top+'background:#E4DFD6"><div style="font-weight:700;font-size:12.5px">Σ Team</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">'+n+(n===1?' Agent':' Agents')+' mit Vergleich</div></td>',{top:top,bg:'#E4DFD6',bold:true})
+    +'<td style="'+td+top+'background:#E4DFD6;border-left:1px solid #DDD6CC"></td><td style="'+td+top+'background:#E4DFD6"></td></tr>';
   return s+'</tbody></table></div>';}
