@@ -418,14 +418,15 @@ function dshLiveCard(){if(!DSH_LIVE_STAND&&!window._dshLivePulling){window._dshL
   // ── Diagramm wie die Live-Ansicht, in den Dashboard-Farben ──
   var CM='#3A3530',CO='#5C564F',CU='#A89C8E',CW='#D3C8B6',isM=v==='monat';
   var G='display:grid;grid-template-columns:110px repeat('+N+',minmax(0,1fr));gap:6px;align-items:center';
-  // allgemeines Soll (Vollzeit, 28 am Tag)
+  // allgemeines Soll (Vollzeit, Opt./Std. aus Einstellungen › Live × 8 Std.)
   var t0=today(),vz=R.map(function(r){return r.e;}).sort(function(a2,b2){return (workHoursForDate(b2,t0)||0)-(workHoursForDate(a2,t0)||0);})[0],vzS=0;
-  if(isM)vzS=3.5;else if(vz){var dw0=(new Date(t0+'T12:00:00').getDay()+6)%7,f0=v==='tag'?t0:kalAdd(t0,-dw0),hh=0;for(var d0=f0;d0<=t0;d0=kalAdd(d0,1)){hh+=d0===t0?(elapsedWorkHoursTodayFor(vz)||0):(workHoursForDate(vz,d0)||0);}vzS=3.5*hh;}
-  var val=function(r){return isM?r.oph:r.opt;},sol=function(r){return isM?((r.z.oph!=null&&r.z.oph!=='')?+r.z.oph:3.5):r.soll;};
+  var OPH=(settings.liveConfig||{}).optProStd?+(settings.liveConfig||{}).optProStd:3.5,OPHt=OPH.toLocaleString('de-DE',{maximumFractionDigits:2}),TAG=Math.round(OPH*8);
+  if(isM)vzS=OPH;else if(vz){var dw0=(new Date(t0+'T12:00:00').getDay()+6)%7,f0=v==='tag'?t0:kalAdd(t0,-dw0),hh=0;for(var d0=f0;d0<=t0;d0=kalAdd(d0,1)){hh+=d0===t0?(elapsedWorkHoursTodayFor(vz)||0):(workHoursForDate(vz,d0)||0);}vzS=OPH*hh;}
+  var val=function(r){return isM?r.oph:r.opt;},sol=function(r){return isM?((r.z.oph!=null&&r.z.oph!=='')?+r.z.oph:OPH):r.soll;};
   var mx=Math.max.apply(null,R.map(val).concat(R.map(sol)).concat([vzS,isM?4:10]))*1.12,st=isM?1:(mx>60?20:mx>30?10:5),yMax=Math.ceil(mx/st)*st,H=380,Yp=function(x){return x/yMax*H;};
   var und=R.filter(function(r){return val(r)<sol(r);}).length;
   var lg=[[CM,'OEM MY'],[CO,'OEM'],[CU,'UPS'],[CW,'WKA']].map(function(x){return '<span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+x[0]+';margin-right:5px"></i>'+x[1]+'</span>';}).join('')
-    +'<span><i style="display:inline-block;width:11px;height:9px;border:1.5px dashed #A89C8E;border-radius:2px;margin-right:5px;vertical-align:-1px"></i>persönliches Soll</span><span><i style="display:inline-block;width:16px;border-top:2px dashed #D9541E;margin-right:5px;vertical-align:3px"></i>'+(isM?'Soll 3,5 je Std.':'Soll für 28 am Tag')+'</span>';
+    +'<span><i style="display:inline-block;width:11px;height:9px;border:1.5px dashed #A89C8E;border-radius:2px;margin-right:5px;vertical-align:-1px"></i>persönliches Soll</span><span><i style="display:inline-block;width:16px;border-top:2px dashed #D9541E;margin-right:5px;vertical-align:3px"></i>'+(isM?'Soll '+OPHt+' je Std.':'Soll für '+TAG+' am Tag')+'</span>';
   // Kennzahl-Band wie auf den Fernsehern, in Grau
   var zAvg=function(k,fb){var L=R.map(function(r){return r.z[k];}).filter(function(x){return x!=null&&x!=='';}).map(Number);return L.length?L.reduce(function(p2,q2){return p2+q2;},0)/L.length:(c[fb]!=null?+c[fb]:null);};
   var crF=S.fd>0?S.fn/S.fd*100:null,crY=S.ysm>0?S.my/S.ysm*100:null,zF=zAvg('fo','crOEM'),zY=zAvg('cm','crMY');
@@ -436,7 +437,7 @@ function dshLiveCard(){if(!DSH_LIVE_STAND&&!window._dshLivePulling){window._dshL
   h+='<div style="background:#EFECE5;border-radius:12px;padding:12px 14px 14px"><div style="display:flex;align-items:center;font-size:11.5px;color:var(--text2);margin-bottom:12px;flex-wrap:wrap;gap:8px"><span><b style="color:#C9502F">'+und+' von '+N+' Agents</b> unter ihrem Soll</span><span style="margin-left:auto;display:flex;gap:14px;flex-wrap:wrap">'+lg+'</span></div>';
   var ax='';for(var yv=0;yv<=yMax+1e-9;yv+=st){ax+='<div style="position:absolute;left:0;right:0;bottom:'+Yp(yv).toFixed(1)+'px;border-top:1px solid '+(yv===0?'#BDB3A6':'rgba(0,0,0,.06)')+'"></div><span style="position:absolute;right:calc(100% + 8px);bottom:'+(Yp(yv)-7).toFixed(1)+'px;font-size:11px;color:var(--text3)">'+(isM?yv.toLocaleString('de-DE'):yv)+'</span>';}
   var now=new Date(),hm=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2);
-  var sline=vzS>0?'<div style="position:absolute;left:0;right:0;bottom:'+Yp(vzS).toFixed(1)+'px;border-top:2px dashed #D9541E;z-index:3"><span style="position:absolute;right:0;top:-20px;background:#D9541E;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:1px 7px;white-space:nowrap">'+(isM?'Soll 3,5 je Std.':v==='woche'?'Soll Woche · '+Math.round(vzS)+' (28 am Tag)':'Soll '+hm+' · '+Math.round(vzS)+' (für 28 am Tag)')+'</span></div>':'';
+  var sline=vzS>0?'<div style="position:absolute;left:0;right:0;bottom:'+Yp(vzS).toFixed(1)+'px;border-top:2px dashed #D9541E;z-index:3"><span style="position:absolute;right:0;top:-20px;background:#D9541E;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:1px 7px;white-space:nowrap">'+(isM?'Soll '+OPHt+' je Std.':v==='woche'?'Soll Woche · '+Math.round(vzS)+' ('+TAG+' am Tag)':'Soll '+hm+' · '+Math.round(vzS)+' (für '+TAG+' am Tag)')+'</span></div>':'';
   var cols=R.map(function(r){var x=val(r),hb=Math.max(2,Yp(x)),sh=Yp(sol(r)),tot=r.opt||1,lo=x<sol(r);
     var sg=[[r.wka,CW],[r.ups,CU],[r.oemR,CO],[r.my,CM]].filter(function(q2){return q2[0]>0;}).map(function(q2){return '<i style="display:block;height:'+(q2[0]/tot*hb).toFixed(1)+'px;background:'+q2[1]+'"></i>';}).join('');
     return '<div style="position:relative;height:'+H+'px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center">'+(sh>0?'<div style="position:absolute;left:8%;right:8%;bottom:0;height:'+sh.toFixed(1)+'px;border:1.5px dashed #A89C8E;border-bottom:0;border-radius:6px 6px 0 0;background:rgba(255,255,255,.35)"></div>':'')
