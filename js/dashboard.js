@@ -11,6 +11,8 @@ function dshActive(){return employees.filter(function(e){return e.active!==false
 function dshTeamOf(e){if(e.role==='VLC')return 'VLC';if(e.phase==='Onboarding')return 'OB';if(e.role==='SE'||e.role==='SDL')return 'SE';if(e.role==='SR')return 'SR';return null;}
 function dshAll(){return dshActive().filter(function(e){return !!dshTeamOf(e);});}
 function dshTeam(t){return dshAll().filter(function(e){return dshTeamOf(e)===t;});}
+// Margenerhöhung (Summe, Diagramm, Kacheln): auch Ausgeschiedene (für die Zeit, in der sie da waren) und SDC
+function dshMargeList(){return employees.filter(function(e){return !e.isPureCoach&&e.role!=='SDM'&&(!!dshTeamOf(e)||e.role==='SDC');});}
 function dshYmd(d){return d.toISOString().slice(0,10);}
 function dshMonday(ds){var d=new Date(ds+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return dshYmd(d);}
 function dshIsWork(ds){var w=new Date(ds+'T00:00:00Z').getUTCDay();return w>0&&w<6;}
@@ -469,7 +471,7 @@ function dshLiveCard(){if(!DSH_LIVE_STAND&&!window._dshLivePulling){window._dshL
 function renderDashboard(){
   var ma=document.getElementById('mainArea');if(!ma)return;
   _dshPlanCache={};
-  var R=dshRange(dshRangeKey(dshPeriod)),all=dshAll(),S=chartSumsForRange(all,R.from,R.to),P=chartSumsForRange(all,R.prevFrom,R.prevTo),T={};
+  var R=dshRange(dshRangeKey(dshPeriod)),all=dshAll(),mAll=dshMargeList(),S=chartSumsForRange(mAll,R.from,R.to),P=chartSumsForRange(mAll,R.prevFrom,R.prevTo),T={};
   var prevHas=(P.margeGes||0)>0||(P.oem+P.ups+P.wka)>0;
   DSH_TEAMS.forEach(function(t){var l=dshTeam(t);T[t]={list:l,s:chartSumsForRange(l,R.from,R.to)};});
   var REF={},Z={};DSH_AREAS.concat(['MPO']).forEach(function(k){Z[k]=dshTarget(k);REF[k]=Z[k]!=null?Z[k]:(k==='MPO'?dshMpo(S,'ALL'):dshCr(S,k));});
@@ -478,7 +480,7 @@ function renderDashboard(){
   var per=[['days','Tage'],['weeks','Wochen'],['months','Monate'],['years','Jahre']];
   var pseg='<div class="dsh-seg" role="group" aria-label="Zeitraum">'+per.map(function(p){return '<button type="button" class="'+(dshPeriod===p[0]?'on':'')+'" aria-pressed="'+(dshPeriod===p[0])+'" onclick="dshSetPeriod(\''+p[0]+'\')">'+p[1]+'</button>';}).join('')+'</div>';
   // ── 1 · Margenerhöhung: Diagramm, vier Kacheln, drei Bereichskarten ──
-  var parts=[S.margeOEM,S.margeUps,S.margeWka],psum=parts[0]+parts[1]+parts[2],tot=S.margeGes,ziel=dshPlanRange(all,R.from,R.end),pct=ziel>0?Math.round(tot/ziel*100):null;
+  var parts=[S.margeOEM,S.margeUps,S.margeWka],psum=parts[0]+parts[1]+parts[2],tot=S.margeGes,ziel=dshPlanRange(mAll,R.from,R.end),pct=ziel>0?Math.round(tot/ziel*100):null;
   // Vier Kacheln: große Zahl, darunter nur CR und Ø je Auftrag, mit Abstand die Teams (CR und Ø je Auftrag)
   var crAllRef=dshCr(S,'ALL');
   function tileTeams(k){
@@ -494,7 +496,7 @@ function renderDashboard(){
   tiles+='<div class="dsh-qt dsh-ko"><div class="l">Gesamt · '+R.lbl+'</div><div class="v big">'+dshEur(tot)+'</div><div class="kv"><span>CR <b>'+dshPct(crAllRef)+'</b></span><span>Ø je Auftrag <b>'+dshEur1(dshMpo(S,'ALL'))+'</b></span></div>'+tileTeams('ALL')+'</div>';
   tiles+=DSH_AREAS.map(function(k,i){var v=parts[i],c=dshCr(S,k),mp=dshMpo(S,k),lo=under(k,c)&&Z[k]!=null,lm=under('MPO',mp);
     return '<div class="dsh-qt"><div class="l"><i class="dsh-dot" style="background:'+DSH_AC[i]+'"></i>'+k+'<span class="pc">'+(psum>0?Math.round(v/psum*100):0)+' %</span></div><div class="v big">'+dshEur(v)+'</div><div class="kv"><span>CR <b class="'+(lo?'dsh-lo':'')+'">'+dshPct(c)+'</b></span><span>Ø je Auftrag <b class="'+(lm?'dsh-lo':'')+'">'+dshEur1(mp)+'</b></span></div>'+tileTeams(k)+'</div>';}).join('')+dshDonutTile(parts,psum,S)+'</div>';
-  var main='<div class="card"><div class="card-title">Margenerhöhung<span class="dsh-tr"><span class="dsh-cr" style="margin-left:0">Kacheln: '+(dshPeriod==='days'?'heute':dshPeriod==='weeks'?'laufende Woche':dshPeriod==='months'?'laufender Monat':'Geschäftsjahr '+R.lbl+' bis heute')+'</span>'+pseg+'</span></div>'+dshChart(all,dshPeriod)+tiles+'</div>';
+  var main='<div class="card"><div class="card-title">Margenerhöhung<span class="dsh-tr"><span class="dsh-cr" style="margin-left:0">Kacheln: '+(dshPeriod==='days'?'heute':dshPeriod==='weeks'?'laufende Woche':dshPeriod==='months'?'laufender Monat':'Geschäftsjahr '+R.lbl+' bis heute')+'</span>'+pseg+'</span></div>'+dshChart(mAll,dshPeriod)+tiles+'</div>';
   h+=dshLiveCard();
   h+=main;
   // ── 2 · Team-Steckbriefe: eine Kennzahl, Gesamt + SE/SR/OB/VLC ──
