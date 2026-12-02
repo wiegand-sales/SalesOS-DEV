@@ -99,20 +99,20 @@ await step("closeModal('perfPopModal')");
 // 5b) Box „Performance“ (02.12.2026): feste Zahlen aus den Testdaten, Vormonat, Ansicht Einzeln / Monat
 const pf = await page.evaluate(`(function(){var r={},vm=new Date(today().slice(0,8)+'01T00:00:00Z');vm.setUTCMonth(vm.getUTCMonth()-1);var mb=monthBoundsUTC(vm.toISOString().slice(0,10),0);overviewSelectedIds=null;overviewDisplayMode='individual';overviewPerfSortKey=null;overviewPerfBoxOpen=true;
   overviewPerfGroup='month';overviewFromDate=mb.from;overviewToDate=mb.to;selectWiegandSub('overview');
-  var rows=[].slice.call(document.querySelectorAll('.pf-tbl tbody tr')),txt=function(tr,i){return tr.children[i].firstElementChild?tr.children[i].firstElementChild.textContent:'';};
+  var rows=[].slice.call(document.querySelectorAll('.pf-box .pf-tbl tbody tr')),txt=function(tr,i){return tr.children[i].firstElementChild?tr.children[i].firstElementChild.textContent:'';};
   var e1=rows.filter(function(tr){var d=tr.querySelector('td div[title]');return d&&d.getAttribute('title')==='MA 1';})[0],P=(performance.e1||[]).filter(function(x){return x.date>=mb.from&&x.date<=mb.to;});
   var so=0,sn=0;P.forEach(function(x){so+=x.convOEM;sn+=x.notSuccessful;});r.crFokus=!!e1&&txt(e1,11)===Math.round(so/(so+sn)*100)+' %';
-  var sum=document.querySelector('.pf-tbl tr.pf-sum'),avg=document.querySelector('.pf-tbl tr.pf-avg'),vis=activeOrRecentlyEndedEmployees().filter(function(e){return !e.isPureCoach;}),O=0,H=0;
+  var sum=document.querySelector('.pf-box .pf-tbl tr.pf-sum'),avg=document.querySelector('.pf-box .pf-tbl tr.pf-avg'),vis=activeOrRecentlyEndedEmployees().filter(function(e){return !e.isPureCoach;}),O=0,H=0;
   vis.forEach(function(e){var L=(performance[e.id]||[]).filter(function(x){return x.date>=mb.from&&x.date<=mb.to;});if(!L.length)return;L.forEach(function(x){O+=x.optGesamt;});H+=perfHoursForDates(e,L.map(function(x){return x.date;}));});
   r.sumOptStd=!!sum&&txt(sum,10)===pfF1(O/H);r.sumOptStdIst=sum?txt(sum,10)+' / '+pfF1(O/H):'';
   r.avgQuoten=!!sum&&!!avg&&[3,4,5,6,7,8,10,11,12,13,14,15].every(function(i){return txt(sum,i)===txt(avg,i);});
-  r.trennlinien=getComputedStyle(document.querySelector('.pf-tbl thead th:nth-child(7)')).borderLeftStyle!=='solid'&&getComputedStyle(document.querySelector('.pf-tbl thead th:nth-child(11)')).borderLeftStyle==='solid'&&document.querySelectorAll('.pf-tbl tbody td.pf-bad[onmouseenter*="NE"]').length===0&&document.querySelector('.pf-box').textContent.indexOf('Geschäftsjahr')<0&&document.querySelectorAll('.pf-tbl thead th').length===18;
+  r.trennlinien=getComputedStyle(document.querySelector('.pf-box .pf-tbl thead th:nth-child(7)')).borderLeftStyle!=='solid'&&getComputedStyle(document.querySelector('.pf-box .pf-tbl thead th:nth-child(11)')).borderLeftStyle==='solid'&&document.querySelectorAll('.pf-box .pf-tbl tbody td.pf-bad[onmouseenter*="NE"]').length===0&&document.querySelector('.pf-box').textContent.indexOf('Geschäftsjahr')<0&&document.querySelectorAll('.pf-box .pf-tbl thead th').length===18;
   // Markierung nur bei gepflegtem Ziel (CR Fokus von MA 1)
-  var e=employees[0],sv=e.provisionSettings,cell=function(){var tr=[].slice.call(document.querySelectorAll('.pf-tbl tbody tr')).filter(function(t){var d=t.querySelector('td div[title]');return d&&d.getAttribute('title')==='MA 1';})[0];return tr?tr.children[11].className:'?';};
+  var e=employees[0],sv=e.provisionSettings,cell=function(){var tr=[].slice.call(document.querySelectorAll('.pf-box .pf-tbl tbody tr')).filter(function(t){var d=t.querySelector('td div[title]');return d&&d.getAttribute('title')==='MA 1';})[0];return tr?tr.children[11].className:'?';};
   e.provisionSettings={monat3plus:{aktivitaeten:20,crOem:100}};rerenderOverviewContext();r.mitZiel=cell().indexOf('pf-bad')>=0;
   e.provisionSettings={monat3plus:{aktivitaeten:20,crOem:''}};rerenderOverviewContext();r.ohneZiel=cell().indexOf('pf-bad')<0;e.provisionSettings=sv;
   // Unterzeilen in den Ø-Ansichten ohne lange Nachkommastellen
-  ['durchschnitt_mitarbeiter','durchschnitt_tag'].forEach(function(m){setOverviewDisplayMode(m);var bad=[].slice.call(document.querySelectorAll('.pf-tbl tbody td div:nth-child(2)')).map(function(d){return d.textContent;}).filter(function(t){return /\d[.,]\d{2,}/.test(t.replace(/\d{1,3}(\.\d{3})+/g,'0'));});r['rund_'+m]=bad.length===0;if(bad.length)r['rund_'+m+'_bsp']=bad[0];});
+  ['durchschnitt_mitarbeiter','durchschnitt_tag'].forEach(function(m){setOverviewDisplayMode(m);var bad=[].slice.call(document.querySelectorAll('.pf-box .pf-tbl tbody td div:nth-child(2)')).map(function(d){return d.textContent;}).filter(function(t){return /\d[.,]\d{2,}/.test(t.replace(/\d{1,3}(\.\d{3})+/g,'0'));});r['rund_'+m]=bad.length===0;if(bad.length)r['rund_'+m+'_bsp']=bad[0];});
   // Diagramm: Ø-Jahr-Linie, hinterlegter Zeitraum, Klick setzt den Tabellen-Zeitraum
   var cd=window._overviewChartData;r.oJahr=!!cd&&cd.datasets.some(function(d){return d.label==='Ø Jahr';});r.band=!!cd&&!!cd.range;
   overviewDisplayMode='individual';overviewFromDate=null;overviewToDate=null;rerenderOverviewContext();return r;})()`);
@@ -153,6 +153,31 @@ check('Abschlussqualität: Kachel und Statuszeile', pq.kachel && pq.status);
 check('Abschlussqualität: Team-Filter SR', pq.team);
 check('Abschlussqualität: Einstellungen › Performance-Boxen', pq.einst);
 check('Abschlussqualität: zuklappbar, Zustand gemerkt', pq.zu && pq.gemerkt === true, String(pq.gemerkt));
+// 5d) Box 2 Heimgeh-Stufen: Stufenwahl, Hochrechnung, Teilzeit-Ziel (Woche vor zwei Wochen, also ohne Reststunden)
+//   T1 Teilzeit 20 Std. (Mo–Fr 8–12), je Tag 12 OEM / 8 NEF (CR 60 %), MY 4 von 12 (33 %), 14 Opt. → Stufe 1, Ziel 3,0 × 20 = 60, 70 Opt. → Ziel erreicht
+//   T2 Teilzeit 20 Std., 12 OEM / 20 NEF (CR 38 %) → keine Stufe, Ziel Stufe 3 = 3,5 × 20 = 70, Unterzeile „OEM +12 Pkt“
+const ph = await page.evaluate(`(function(){var r={},ST=phStufen(pbCfg()),f=function(a,b){var t=phStufeFuer(a,b,ST);return t?t.n:0;};
+  r.stufen=[f(62,31),f(56,26),f(51,22),f(49.4,40),f(49.6,19.6),f(70,19.4)].join(',');r.hoch=phHoch(60,20,10);
+  var mo=kalAdd(pbRange('woche').von,-14),wh={mo:{von:'08:00',bis:'12:00',pause:0},di:{von:'08:00',bis:'12:00',pause:0},mi:{von:'08:00',bis:'12:00',pause:0},do:{von:'08:00',bis:'12:00',pause:0},fr:{von:'08:00',bis:'12:00',pause:0},sa:{von:'',bis:'',pause:0},so:{von:'',bis:'',pause:0}};
+  [['t1','T1 Teilzeit',8],['t2','T2 Teilzeit',20]].forEach(function(x){employees.push({id:x[0],name:x[1],role:'SR',phase:'Aktiv',active:true,standort:'MUC',color:0,hours:20,workHours:wh,startDate:'2025-01-01',targets:{},provisionSettings:{}});
+    performance[x[0]]=[0,1,2,3,4].map(function(i){return {date:kalAdd(mo,i),convOEM:12,notSuccessful:x[2],convMY:4,convSY:4,convYes:4,convTW:0,ups_yes:1,wka_gesamt_yes:1,upsNichtErfolgreich:0,wkaOemNichtErfolgreich:0,wkaUpsNichtErfolgreich:0,wkaOemBeendet:0,wkaUpsBeendet:0,optGesamt:14,margeGesamt:300,gesamtAktivitaeten:50};});});
+  r.std=phWochenStd(employees.filter(function(e){return e.id==='t1';})[0],mo);
+  PB.open.h=true;PB.hMo=mo;PB.ids.h=['t1','t2'];PB.hSort='name';overviewPerfBoxOpen=false;PB.open.q=false;selectWiegandSub('overview');
+  var box=document.getElementById('pbBox_h'),rows=box?[].slice.call(box.querySelectorAll('.ph-tbl tbody tr')):[],v=function(tr,i){return tr.children[i].firstElementChild.textContent;},u=function(tr,i){return tr.children[i].children[1]?tr.children[i].children[1].textContent:'';};
+  r.ist=rows.map(function(tr){return [1,2,3,4,5,6,7,10].map(function(i){return i===10?tr.children[10].textContent:v(tr,i);}).join('/')+' ['+u(tr,0)+' | '+u(tr,5)+']';}).join(' || ');
+  var a=rows[0],b=rows[1],s=rows[2];
+  r.t1=!!a&&v(a,1)==='70'&&v(a,2)==='3,5'&&v(a,3)==='60 %'&&v(a,4)==='33 %'&&v(a,5)==='Stufe 1'&&v(a,6)==='60'&&v(a,7)==='0'&&a.children[10].textContent==='Ziel erreicht'&&u(a,0).indexOf('20 Std./Woche')>=0;
+  r.t2=!!b&&v(b,3)==='38 %'&&v(b,5)==='keine'&&v(b,6)==='70'&&u(b,5).indexOf('OEM +12 Pkt')>=0&&b.children[10].textContent==='CR fehlt'&&b.children[3].className.indexOf('pf-bad')>=0;
+  r.sum=!!s&&s.className==='pf-sum'&&v(s,1)==='140'&&v(s,6)==='130';
+  r.def=phDef(employees).list.every(function(e){return e.role!=='VLC';})&&phDef(employees).list.some(function(e){return e.id==='t1';});
+  PB.ids.h=null;PB.hMo=null;PB.hSort='status';PB.open.q=true;overviewPerfBoxOpen=true;
+  employees=employees.filter(function(e){return e.id!=='t1'&&e.id!=='t2';});delete performance.t1;delete performance.t2;rerenderOverviewContext();return r;})()`);
+check('Heimgeh-Stufen: Stufenwahl (CR gerundet, kleinste Menge zuerst)', ph.stufen === '1,2,3,0,3,0', ph.stufen);
+check('Heimgeh-Stufen: Hochrechnung 60 Opt. in 20 Std. + 10 Std. Rest = 90', ph.hoch === 90, ph.hoch);
+check('Heimgeh-Stufen: Teilzeit 20 Std./Woche → Ziel Stufe 1 = 60, 70 Opt. = Ziel erreicht', ph.std === 20 && ph.t1, ph.ist);
+check('Heimgeh-Stufen: CR fehlt → Ziel Stufe 3 = 70, fehlende Punkte in der Unterzeile', ph.t2, ph.ist);
+check('Heimgeh-Stufen: Σ-Zeile (140 Opt., Ziele 130)', ph.sum, ph.ist);
+check('Heimgeh-Stufen: Standard-Agents Olching ohne VLC', ph.def);
 
 
 // 6) Browser-Zurück springt in die vorherige Maske

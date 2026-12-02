@@ -109,7 +109,7 @@ var BANNER_TITLES={performance:'Performance',overview:'Overview',ziel:'Zielverei
 // Menü „Telefonate“ (js/telefonate.js): offen/zu je Box, Filter, Zwischenspeicher der Auswertungen
 var TEL={a:true,e:true,c:true,d:true,stK:'er',avg:'ges',aTeam:'',aEmp:'',per:'tag',vper:'monat',eper:'tage',dir:'aus',att:'alle',team:'',emp:'',cache:{},_rt:null};
 // Menü Performance, Boxen unter „Performance“ (js/perfboxen.js): auf/zu (gemerkt), Agents je Box, offenes Auswahlfeld, Filter, Zwischenspeicher
-var PB={open:{q:true,h:true,k:true},ids:{},dd:'',qVon:null,qBis:null,qTeam:'',qCache:{}};
+var PB={open:{q:true,h:true,k:true},ids:{},dd:'',qVon:null,qBis:null,qTeam:'',qCache:{},hMo:null,hSort:'status'};
 try{var _pbOpen=JSON.parse(localStorage.getItem('sos_pbOpen')||'null');if(_pbOpen)Object.keys(_pbOpen).forEach(function(k){PB.open[k]=!!_pbOpen[k];});}catch(e){}
 document.addEventListener('click',function(){if(!PB.dd)return;PB.dd='';document.querySelectorAll('.pb-dd-panel').forEach(function(p){p.style.display='none';});});
 var _bannerRotationTimer=null;

@@ -2,7 +2,7 @@
 // Box 1 Abschlussqualität (pq…). Nur Funktionen; Zustand PB steht in js/start.js.
 
 // ── Einstellungen (Einstellungen › Performance-Boxen, Schlüssel perfBoxConfig); fehlt der Schlüssel, gelten die Standards ──
-function pbCfg(){var d={pqRabatt:15,pqStorno:3,pqWiderruf:3};
+function pbCfg(){var d={pqRabatt:15,pqStorno:3,pqWiderruf:3,ph1f:3,ph1o:60,ph1m:30,ph2f:3.25,ph2o:55,ph2m:25,ph3f:3.5,ph3o:50,ph3m:20,phNoetig:4.5};
   var s=(typeof settings!=='undefined'&&settings.perfBoxConfig)||{};Object.keys(s).forEach(function(k){if(s[k]!==''&&s[k]!=null&&!isNaN(+s[k]))d[k]=+s[k];});return d;}
 function pbSaveCfg(k,v){var c=(settings.perfBoxConfig=settings.perfBoxConfig||{});c[k]=v===''?null:+v;saveSettingJson('perfBoxConfig',c,'Performance-Boxen geändert: '+k);}
 function buildPerfBoxSettingsHtml(){var c=pbCfg(),f=function(k,lab,hint,unit){return '<div><label for="pb-'+k+'">'+lab+'</label><div style="display:flex;align-items:center;gap:8px"><input id="pb-'+k+'" type="number" step="any" value="'+(c[k]==null?'':c[k])+'" style="max-width:120px" onchange="pbSaveCfg(\''+k+'\',this.value)"><span class="kal-note">'+(unit||'')+'</span></div>'+(hint?'<div class="kal-note" style="margin-top:4px">'+hint+'</div>':'')+'</div>';};
@@ -10,7 +10,11 @@ function buildPerfBoxSettingsHtml(){var c=pbCfg(),f=function(k,lab,hint,unit){re
     '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">'
     +f('pqRabatt','Rabatt-Grenze','Rabatte in % der Marge; darüber wird markiert.','%')
     +f('pqStorno','Storno-Grenze','Stornos in % der Aufträge; ab diesem Wert wird markiert.','%')
-    +f('pqWiderruf','Widerruf-Grenze','Widerrufe in % der Aufträge; ab diesem Wert wird markiert.','%')+'</div>');}
+    +f('pqWiderruf','Widerruf-Grenze','Widerrufe in % der Aufträge; ab diesem Wert wird markiert.','%')+'</div>')
+    +sCard('','Heimgeh-Stufen','Regel für Box 2 im Menü Performance: Wochenziel = Opt./Std. × Wochenstunden laut Stammdaten (Vollzeit 40 Std.)','',
+    [1,2,3].map(function(i){return '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end"><div style="grid-column:1/-1;font-weight:700;font-size:13px">Stufe '+i+' · Vollzeit '+pfNum(c['ph'+i+'f']*40)+' Opt. je Woche</div>'
+      +f('ph'+i+'f','Opt./Std.','','Opt./Std.')+f('ph'+i+'o','CR Fokus ab','','%')+f('ph'+i+'m','CR MY ab','','%')+'</div>';}).join('')
+    +'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">'+f('phNoetig','Grenze „Nötig je Std.“','Darüber wird markiert.','Opt./Std.')+'</div>');}
 
 // ── gemeinsame Bausteine der drei Boxen ──
 function pbToggle(k){PB.open[k]=!PB.open[k];try{localStorage.setItem('sos_pbOpen',JSON.stringify(PB.open));}catch(e){}rerenderOverviewContext();}
@@ -27,20 +31,21 @@ function pbLeer(t){return pbHull('<div style="padding:30px;text-align:center;fon
 function pbDdToggle(id){PB.dd=PB.dd===id?'':id;rerenderOverviewContext();}
 function pbPanel(id,w,inner){return '<div class="pb-dd-panel" style="display:'+(PB.dd===id?'flex':'none')+';position:absolute;top:38px;right:0;z-index:40;background:#EFECE5;border:1px solid #E4E0D6;border-radius:10px;box-shadow:0 10px 24px rgba(40,32,15,0.14);width:'+w+'px;padding:10px 4px;flex-direction:column">'+inner+'</div>';}
 // Agents: eigene Auswahl je Box (PB.ids[k], null = alle), Liste und Teams wie in der Box „Performance“
-function pbSel(k,visible){var ids=PB.ids[k];return ids?visible.filter(function(e){return ids.indexOf(e.id)>=0;}):visible.slice();}
+// def = Standardauswahl {lbl, list} (z. B. Box 2: Olching ohne VLC); ohne def = alle
+function pbSel(k,visible,def){var ids=PB.ids[k];return ids?visible.filter(function(e){return ids.indexOf(e.id)>=0;}):(def?def.list.slice():visible.slice());}
 function pbSetIds(k,ids){PB.ids[k]=ids;rerenderOverviewContext();}
 function pbToggleId(k,id,allIds){var ids=(PB.ids[k]||allIds).slice(),i=ids.indexOf(id);if(i>=0)ids.splice(i,1);else ids.push(id);pbSetIds(k,ids);}
 function pbTeamIds(allIds,g){return allIds.filter(function(id){var e=employees.find(function(x){return x.id===id;});if(!e)return false;
   if(g==='DE')return e.role!=='VLC';if(g==='VLC')return e.role==='VLC';if(g==='SR')return e.role==='SR';if(g==='SE')return e.role==='SE';if(g==='OB')return e.phase==='Onboarding'&&e.role!=='VLC';return true;});}
 function pbSuche(id,q){q=(q||'').toLowerCase().trim();var w=document.getElementById(id);if(!w)return;w.querySelectorAll('.emp-opt-row').forEach(function(r){r.style.display=!q||r.dataset.search.indexOf(q)>=0?'grid':'none';});}
-function pbAgentsHtml(k,visible){
-  var sel=pbSel(k,visible),dd='ag_'+k,wid='pbAg_'+k,all='['+visible.map(function(e){return '\''+e.id+'\'';}).join(',')+']';
-  var lbl=sel.length===visible.length?'Alle ('+visible.length+')':sel.length===1?esc(sel[0].name):sel.length+' ausgewählt';
+function pbAgentsHtml(k,visible,def){
+  var sel=pbSel(k,visible,def),dd='ag_'+k,wid='pbAg_'+k,ids=function(L){return '['+L.map(function(e){return '\''+e.id+'\'';}).join(',')+']';},all=ids(visible),cur=ids(sel);
+  var lbl=def&&!PB.ids[k]?def.lbl+' ('+sel.length+')':sel.length===visible.length?'Alle ('+visible.length+')':sel.length===1?esc(sel[0].name):sel.length+' ausgewählt';
   var h='<div id="'+wid+'" class="pb-dd" style="position:relative" onclick="event.stopPropagation()"><button type="button" onclick="pbDdToggle(\''+dd+'\')" style="'+pfBtn()+'"><span style="color:#6b6b67;font-weight:500">Agents</span>'+lbl+'</button>';
   if(PB.dd!==dd)return h+'</div>';
   var RO={SDM:0,SDC:1,SDL:2,SE:3,SR:4,VLC:5},srt=function(a,b){var ra=RO[a.role]!=null?RO[a.role]:99,rb=RO[b.role]!=null?RO[b.role]:99;return ra-rb||a.name.localeCompare(b.name);};
   var opt=function(e){var on=sel.indexOf(e)>=0;return '<label class="emp-opt-row" data-search="'+esc(e.name).toLowerCase()+'" style="display:grid;grid-template-columns:20px 38px 1fr;align-items:center;gap:8px;padding:5px 12px;font-size:12.5px;cursor:pointer;border-radius:6px;white-space:nowrap">'
-    +'<input type="checkbox" '+(on?'checked':'')+' onchange="pbToggleId(\''+k+'\',\''+e.id+'\','+all+')" style="cursor:pointer;margin:0"><span style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.02em">'+esc(e.role||'')+'</span><span style="overflow:hidden;text-overflow:ellipsis">'+esc(e.name)+'</span></label>';};
+    +'<input type="checkbox" '+(on?'checked':'')+' onchange="pbToggleId(\''+k+'\',\''+e.id+'\','+cur+')" style="cursor:pointer;margin:0"><span style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.02em">'+esc(e.role||'')+'</span><span style="overflow:hidden;text-overflow:ellipsis">'+esc(e.name)+'</span></label>';};
   var p='<div style="padding:0 8px 6px"><div style="display:flex;align-items:center;gap:6px;background:#F7F5F0;border:1px solid #E4E0D6;border-radius:8px;padding:6px 8px">'
     +'<input placeholder="Mitarbeiter suchen…" oninput="pbSuche(\''+wid+'\',this.value)" style="border:none;background:none;outline:none;font-size:12.5px;width:100%;color:var(--text);height:auto;padding:0"></div></div><div style="max-height:240px;overflow-y:auto;padding-top:4px">';
   visible.filter(function(e){return e.active!==false;}).sort(srt).forEach(function(e){p+=opt(e);});
@@ -49,7 +54,8 @@ function pbAgentsHtml(k,visible){
   var lk='font-size:11px;font-weight:600;padding:3px 6px;cursor:pointer;border-radius:5px;';
   p+='</div><div style="padding:6px 12px 2px;font-size:11px;color:var(--text3)">Team</div><div style="padding:0 8px 2px;display:flex;flex-wrap:wrap;gap:2px 6px">';
   ['DE','VLC','SR','SE','OB'].forEach(function(t){p+='<span onclick="pbSetIds(\''+k+'\',pbTeamIds('+all+',\''+t+'\'))" style="'+lk+'color:#F08566">'+t+'</span>';});
-  p+='<span onclick="pbSetIds(\''+k+'\',null)" style="'+lk+'color:var(--text2)">Alle</span><span onclick="pbSetIds(\''+k+'\',[])" style="'+lk+'color:var(--text2)">Keine</span></div>';
+  if(def)p+='<span onclick="pbSetIds(\''+k+'\',null)" style="'+lk+'color:var(--text2)">'+def.lbl+'</span>';
+  p+='<span onclick="pbSetIds(\''+k+'\','+(def?all:'null')+')" style="'+lk+'color:var(--text2)">Alle</span><span onclick="pbSetIds(\''+k+'\',[])" style="'+lk+'color:var(--text2)">Keine</span></div>';
   return h+pbPanel(dd,270,p)+'</div>';}
 // Team-Schalter Alle / SE / SR / VLC (Zuordnung wie Dashboard: SDL zählt zu SE, Onboarding eigene Gruppe)
 function pbTeamOk(e,t){return !t||dshTeamOf(e)===t;}
@@ -70,6 +76,7 @@ function pbZrHtml(k,r,fn){var dd='zr_'+k,row='display:flex;align-items:center;ga
   return '<div class="pb-dd" style="position:relative" onclick="event.stopPropagation()"><button type="button" onclick="pbDdToggle(\''+dd+'\')" style="'+pfBtn()+'"><span style="color:#6b6b67;font-weight:500">Zeitraum</span>'+pfRangeLabel(r.von,r.bis)+'</button>'+pbPanel(dd,320,p)+'</div>';}
 function pbP1(v){return v==null||!isFinite(v)?'–':(Math.round(v*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';}
 function pbR1(v){return v==null?null:Math.round(v*10)/10;}
+function pbN2(v){return (+v||0).toLocaleString('de-DE',{maximumFractionDigits:2});} // Stufen-Faktor wie 3,25
 // Tabellenzelle im Standard der Box „Performance“ (58 px, Wert + gerundete Unterzeile, Markierung Koralle)
 function pbTd(v,s,o){o=o||{};var bg=o.bad?'background:#F7D7CA;box-shadow:inset 0 0 0 1.5px #F08566;':(o.bg?'background:'+o.bg+';':o.kpi?'background:#ECE8E0;':'');
   return '<td'+(o.bad?' class="pf-bad"':'')+(o.tip||'')+' style="padding:0 6px;height:58px;box-sizing:border-box;text-align:right;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;'+(o.tip?'cursor:help;':'')+(o.sep?'border-left:1px solid #DDD6CC;':'')+bg+(o.top||'')+'">'
@@ -185,4 +192,107 @@ function pqTabelle(R,c,r){
   var T=pqSum(R),top='border-top:2px solid #3A3632;';
   s+='<tr class="pf-sum"><td style="padding:0 6px;height:58px;box-sizing:border-box;text-align:left;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;'+top+'background:#E4DFD6"><div style="font-weight:700;font-size:12.5px">Σ Summe</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">'+R.length+(R.length===1?' Agent':' Agents')+' · '+pfRangeLabel(r.von,r.bis)+'</div></td>'
     +pqCells(Object.assign({},T,{tage:0}),pqKpi(T),c,false,{top:top,bg:'#E4DFD6',bold:true}).join('')+'</tr>';
+  return s+'</tbody></table></div>';}
+
+// ── Box 2 · Heimgeh-Stufen · Wochenziel ──
+// Stufen aus den Einstellungen, aufsteigend nach Opt./Std. (kleinste Menge zuerst)
+function phStufen(c){return [1,2,3].map(function(i){return {n:i,f:+c['ph'+i+'f'],o:+c['ph'+i+'o'],m:+c['ph'+i+'m']};}).sort(function(a,b){return a.f-b.f;});}
+// erreichbare Stufe = kleinste Menge, deren beide CR-Bedingungen erfüllt sind (CR gerundet wie angezeigt)
+function phStufeFuer(cro,crm,ST){var t=null;ST.forEach(function(s){if(!t&&cro!=null&&crm!=null&&Math.round(cro)>=s.o&&Math.round(crm)>=s.m)t=s;});return t;}
+function phHoch(opt,hBis,hRest){return hBis>0?opt+opt/hBis*hRest:opt;}
+function phStatus(tier,opt,ziel,hoch){if(!tier)return 'CR fehlt';if(opt>=ziel)return 'Ziel erreicht';if(hoch>=ziel)return 'auf Kurs';if(hoch>=ziel*0.9)return 'knapp';return 'nicht auf Kurs';}
+// Planstunden eines Tages laut Stammdaten (ohne Krank-Abzug) und Wochenstunden Mo–Fr
+function pbPlanTag(emp,d){var wh=workHoursPlanFor(emp,d),key=WEEKDAY_KEYS[new Date(d+'T00:00:00').getDay()],dv=wh[key]||DEFAULT_WORK_HOURS[key];
+  if(!dv||!dv.von||!dv.bis)return 0;return Math.max(0,(timeStrToMin(dv.bis)-timeStrToMin(dv.von)-(dv.pause||0))/60);}
+function phWochenStd(emp,mo){var s=0;for(var i=0;i<5;i++)s+=pbPlanTag(emp,kalAdd(mo,i));return s;}
+// verbleibende Arbeitsstunden bis Freitag: Rest von heute + kommende Tage (workHoursForDate, Krank 50 %)
+function phRestStd(emp,mo){var t=today(),s=0;if(t>kalAdd(mo,4))return 0;
+  for(var i=0;i<5;i++){var d=kalAdd(mo,i),pl=workHoursForDate(emp,d)||0;if(d>t)s+=pl;else if(d===t&&pl>0)s+=Math.max(0,pl-elapsedWorkHoursTodayFor(emp));}return s;}
+function pbKw(ds){var d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+3-((d.getDay()+6)%7));var w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/864e5-3+((w1.getDay()+6)%7))/7);}
+function pbKwMontag(y,w){var j4=new Date(y,0,4);return pbDs(new Date(y,0,4-((j4.getDay()+6)%7)+(w-1)*7));}
+function phMontag(){return PB.hMo||pbRange('woche').von;}
+function phSetWeek(v){if(v&&/^\d{4}-W\d{1,2}$/.test(v)){var p=v.split('-W');v=pbKwMontag(+p[0],+p[1]);}PB.hMo=v&&v!==pbRange('woche').von?v:null;PB.dd='';rerenderOverviewContext();}
+function phSetSort(s){PB.hSort=s;rerenderOverviewContext();}
+// Werte eines Agents in der Woche mo (Mo–Fr); CR wie im Board (perfRowCalc: CR Fokus, CR MY)
+function phAgent(e,mo,c,ST){var fr=kalAdd(mo,4),L=(performance[e.id]||[]).filter(function(x){return x.date>=mo&&x.date<=fr;});if(!L.length)return null;
+  var agg={};L.forEach(function(r){Object.keys(r).forEach(function(f){if(typeof r[f]==='number')agg[f]=(agg[f]||0)+r[f];});});
+  var dates=L.map(function(x){return x.date;}).sort(),h=perfHoursForDates(e,dates),k=perfRowCalc({g:{row:agg,dates:dates,key:mo},emp:e,hours:h});
+  var q=k.yes+k.sy+k.my,cro=k.fD>0?k.fN/k.fD*100:null,crm=q>0?k.my/q*100:null,fk=PROV_FOCUS_TAG[k.fc.cr]||'OEM';
+  var wh=phWochenStd(e,mo),rest=phRestStd(e,mo),tier=phStufeFuer(cro,crm,ST),t3=ST[ST.length-1],ziel=Math.round((tier||t3).f*wh),hoch=Math.round(phHoch(k.opt,h,rest)),fehlt=Math.max(0,ziel-k.opt);
+  var miss=tier?'':[cro==null||Math.round(cro)<t3.o?fk+' +'+(cro==null?t3.o:t3.o-Math.round(cro))+' Pkt':'',crm==null||Math.round(crm)<t3.m?'MY +'+(crm==null?t3.m:t3.m-Math.round(crm))+' Pkt':''].filter(Boolean).join(' · ');
+  return {e:e,k:k,tage:L.length,h:h,wh:wh,rest:rest,cro:cro,crm:crm,fk:fk,tier:tier,ziel:ziel,base:ST[0].f*wh,hoch:hoch,fehlt:fehlt,noetig:rest>0?fehlt/rest:(fehlt>0?null:0),stat:phStatus(tier,k.opt,ziel,hoch),miss:miss};}
+// Badge nach Status; txt = anderer Text (z. B. „Stufe 2“), Farbe bleibt die des Status
+function phBadge(st,txt){var c=st==='Ziel erreicht'||st==='auf Kurs'?'background:#3A3632;color:#fff':st==='knapp'?'background:#D3CBBF;color:#2B2724':'background:#F7D7CA;color:#B4401A;box-shadow:inset 0 0 0 1.5px #F08566';
+  return '<span class="ph-badge" style="display:inline-block;border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:700;white-space:nowrap;'+c+'">'+(txt||st)+'</span>';}
+function phDef(visible){return {lbl:'Olching',list:visible.filter(function(e){return e.active!==false&&isAgentEmp(e)&&personOrt(e)==='MUC'&&e.role!=='VLC';})};}
+function phBoxHtml(visible){
+  var c=pbCfg(),ST=phStufen(c),mo=phMontag(),fr=kalAdd(mo,4),kw=pbKw(mo),def=phDef(visible),sort=PB.hSort||'status';
+  var wdd='wo_h',inp='height:30px;border:1px solid #E4E0D6;border-radius:8px;background:#F7F5F0;font:inherit;font-size:12px;padding:0 6px;color:var(--text)';
+  var wp='<div style="display:flex;flex-direction:column;gap:10px;padding:2px 10px"><div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#5f594e"><span style="width:38px">KW</span><input type="week" id="pbKw_h" value="'+mo.slice(0,4)+'-W'+('0'+kw).slice(-2)+'" style="'+inp+'"><button type="button" class="btn btn-sm" style="height:30px;padding:0 10px;margin-left:auto" onclick="phSetWeek(document.getElementById(\'pbKw_h\').value)">Übernehmen</button></div>'
+    +'<button type="button" class="btn btn-sm" style="height:30px" onclick="phSetWeek(null)">Zurück zur laufenden Woche</button></div>';
+  var rechts=pbAgentsHtml('h',visible,def)+telSeg([['status','Nach Status'],['oph','Opt./Std.'],['name','Name']],sort,'phSetSort',11)
+    +'<div class="pb-dd" style="position:relative" onclick="event.stopPropagation()"><button type="button" onclick="pbDdToggle(\''+wdd+'\')" style="'+pfBtn()+'"><span style="color:#6b6b67;font-weight:500">Woche</span>KW '+kw+'</button>'+pbPanel(wdd,300,wp)+'</div>';
+  var sub='Wochenziel nach Stufe';
+  if(!PB.open.h)return pbBox('h','Heimgeh-Stufen',sub,rechts,'');
+  var R=pbSel('h',visible,def).map(function(e){return phAgent(e,mo,c,ST);}).filter(Boolean);
+  var lab='KW '+kw+' · Mo '+pfDM(mo)+' bis Fr '+pfDM(fr);
+  if(!R.length)return pbBox('h','Heimgeh-Stufen',sub,rechts,pbLeer('Keine Daten in '+lab+'.'));
+  var rank={'Ziel erreicht':0,'auf Kurs':1,'knapp':2,'nicht auf Kurs':3,'CR fehlt':4};
+  if(sort==='oph')R.sort(function(a,b){return (b.h>0?b.k.opt/b.h:0)-(a.h>0?a.k.opt/a.h:0);});
+  else if(sort==='name')R.sort(function(a,b){return a.e.name.localeCompare(b.e.name,'de');});
+  else R.sort(function(a,b){return rank[a.stat]-rank[b.stat]||a.fehlt-b.fehlt||a.e.name.localeCompare(b.e.name,'de');});
+  return pbBox('h','Heimgeh-Stufen',sub,rechts,phDiagramm(R,c,ST,lab)+phKacheln(R,ST)+phInfo(ST,c)+'<div style="margin-top:14px">'+phTabelle(R,c,ST,lab)+'</div>');}
+function phDiagramm(R,c,ST,lab){var t3=ST[ST.length-1],ok=R.filter(function(x){return x.stat==='auf Kurs'||x.stat==='Ziel erreicht';}).length,crLow=R.filter(function(x){return !x.tier;}).length;
+  var mx=160;R.forEach(function(x){if(x.base>0)mx=Math.max(mx,100*x.hoch/x.base*1.08,100*x.ziel/x.base*1.08);});var stp=mx>240?40:20,ax=Math.ceil(mx/stp)*stp,H=260;
+  var leg=telLeg([{bg:'#3A3632',t:'Opt. bisher'},{bg:'#D3CBBF',t:'Hochrechnung bis Fr'},{w:16,h:0,r:0,css:'border-top:2px dashed #D9541E',t:'Ziel der erreichbaren Stufe'}]);
+  var s='<div style="display:flex;align-items:center;font-size:11.5px;color:#5f594e"><span><b style="color:#B5513A">'+ok+' von '+R.length+' Agents</b> auf Kurs für „Freitag daheim“ · '+crLow+' erreichen wegen der CR noch keine Stufe · '+lab+'</span>'+leg+'</div>';
+  var lin=pbLinie(100*100/ax,'border-top:1px solid #A89C8E','100 % = '+pbN2(ST[0].f)+' Opt./Std. × Wochenstunden','right:0;top:-16px;color:#7A7068;padding:0');
+  s+=pbAchse('% VOM BASISZIEL',ax,stp,H,function(v){return v+' %';},R.map(function(x){var a=x.base>0?100*x.k.opt/x.base:0,hh=x.base>0?100*x.hoch/x.base:0,z=x.base>0?100*x.ziel/x.base:0,low=x.stat==='nicht auf Kurs'||x.stat==='CR fehlt';
+    var tip=x.e.name+' · '+lab+'\nOpt. bisher: '+pfNum(x.k.opt)+' in '+pfF1(x.h)+' Std. ('+(x.h>0?pfF1(x.k.opt/x.h):'–')+' Opt./Std.)\nHochrechnung bis Fr: '+pfNum(x.hoch)+' (noch '+pfF1(x.rest)+' Std.)\n'+(x.tier?'Stufe '+x.tier.n:'keine Stufe · Ziel Stufe '+t3.n)+': '+pfNum(x.ziel)+' Opt. ('+pfNum(x.wh)+' Std./Woche)\nBasisziel 100 %: '+pfNum(Math.round(x.base))+' Opt.';
+    return '<div'+telTip(tip)+' style="flex:1;min-width:0;height:100%;position:relative;cursor:default">'
+      +(z>0?'<div style="position:absolute;left:6%;right:6%;bottom:'+Math.min(100,100*z/ax).toFixed(2)+'%;border-top:2px dashed #D9541E;z-index:2"></div>':'')
+      +'<div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center"><b style="font-size:11.5px;font-weight:700;margin-bottom:3px;white-space:nowrap;color:'+(low?'#B4401A':'#1d1c1a')+'">'+Math.round(a)+'%</b>'
+      +'<span style="width:64%;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden;height:'+Math.min(100,100*Math.max(a,hh)/ax).toFixed(2)+'%">'
+      +(a>0?'<i style="display:block;flex-shrink:0;height:'+(100*a/Math.max(a,hh)).toFixed(2)+'%;background:#3A3632"></i>':'')+(hh>a?'<i style="display:block;flex-shrink:0;height:'+(100*(hh-a)/hh).toFixed(2)+'%;background:#D3CBBF"></i>':'')+'</span></div></div>';}).join(''),lin);
+  var q=function(v,g){var hit=v!=null&&Math.round(v)>=g;return telPersTxt(v==null?'–':Math.round(v)+' %',hit?'color:#1d1c1a;font-weight:600':'color:#B4401A;font-weight:700');};
+  s+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:2px">'+telPersRow('CR Fokus',22,R.map(function(x){return q(x.cro,t3.o);}).join(''))
+    +telPersRow('CR MY',22,R.map(function(x){return q(x.crm,t3.m);}).join(''))
+    +telPersRow('Stufe',26,R.map(function(x){var st=x.tier?'Stufe '+x.tier.n:'CR fehlt';return '<span style="flex:1;min-width:0;text-align:center;overflow:hidden">'+phBadge(x.stat,st)+'</span>';}).join(''))
+    +'<div style="border-top:1px solid #DDD6CA;margin:8px 0 4px"></div>'
+    +telPersRow('Agents',24,R.map(function(x){return '<span title="'+esc(x.e.name)+'" style="flex:1;min-width:0;text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;font-size:12px;color:#1d1c1a">'+esc(telVorname(x.e))+'</span>';}).join(''))+'</div>';
+  return pbHull(s);}
+function phKacheln(R,ST){var t3=ST[ST.length-1],ok=R.filter(function(x){return x.stat==='auf Kurs'||x.stat==='Ziel erreicht';}).length,er=R.filter(function(x){return x.stat==='Ziel erreicht';}).length,crLow=R.filter(function(x){return !x.tier;}).length;
+  var O=0,H=0,F=0;R.forEach(function(x){O+=x.k.opt;H+=x.h;F+=x.fehlt;});
+  return telTiles([pbTile('Auf Kurs für Freitag daheim',ok+' von '+R.length,'Hochrechnung ≥ Ziel ihrer Stufe'),
+    pbTile('Ø Opt./Std. Team',H>0?pfF1(O/H):'–',pfNum(O)+' Opt. in '+pfNum(Math.round(H))+' Std.'),
+    pbTile('Ziel schon erreicht',String(er),er===1?'Agent hat das Wochenziel':'Agents haben das Wochenziel'),
+    pbTile('Fehlende Optimierungen',pfNum(F),'bis jeder seine Stufe erreicht'),
+    pbTile('CR unter Stufe '+t3.n,String(crLow),'CR Fokus < '+t3.o+' % oder CR MY < '+t3.m+' %')]);}
+function phInfo(ST,c){var box='background:#EFECE5;border-radius:8px;padding:7px 12px';
+  return '<div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#5E5751;margin-top:14px">'+ST.map(function(s){return '<span style="'+box+'"><b>Stufe '+s.n+'</b> · '+pbN2(s.f)+' Opt./Std. + CR Fokus ≥ '+s.o+' % + CR MY ≥ '+s.m+' % · Vollzeit '+pfNum(s.f*40)+' / Woche</span>';}).join('')
+    +'<span style="'+box+'">Teilzeit anteilig nach Wochenstunden · Nötig je Std. über '+pfNum(c.phNoetig)+' markiert</span></div>';}
+function phTabelle(R,c,ST,lab){var t3=ST[ST.length-1];
+  var cols=['Opt. bisher','Opt./Std.','CR Fokus','CR MY','Erreichbare Stufe','Wochenziel','Fehlen','Nötig je Std.','Hochrechnung','Status'];
+  var s='<div style="overflow-x:auto;border:1px solid #E4E0D6;border-radius:12px"><table class="pf-tbl ph-tbl" style="width:100%;min-width:1240px;table-layout:fixed;border-collapse:collapse"><thead><tr>'+pbTh('Mitarbeiter',{left:true,w:170});
+  cols.forEach(function(t,i){s+=pbTh(t,{kpi:i>=1&&i<=3,sep:i===1||i===4||i===8});});
+  s+='</tr></thead><tbody>';
+  var p0=function(v){return v==null?'–':Math.round(v)+' %';};
+  R.forEach(function(x){var k=x.k,oph=x.h>0?k.opt/x.h:null;
+    s+='<tr class="pf-row">'+pbNameTd(x.e,esc(x.e.role||'')+' · '+pfNum(x.wh)+' Std./Woche')
+      +pbTd(pfNum(k.opt),pfNum(x.tage)+(x.tage===1?' Tag':' Tage')+' · '+pfF1(x.h)+' Std.')
+      +pbTd(oph==null?'–':pfF1(oph),'Opt./Std.',{sep:true,kpi:true})
+      +pbTd(p0(x.cro),(x.fk!=='OEM'?x.fk+' · ':'')+pfNum(k.fN)+'/'+pfNum(k.fD),{kpi:true,bad:x.cro==null||Math.round(x.cro)<t3.o})
+      +pbTd(p0(x.crm),pfNum(k.my)+'/'+pfNum(k.yes+k.sy+k.my),{kpi:true,bad:x.crm==null||Math.round(x.crm)<t3.m})
+      +pbTd(x.tier?'Stufe '+x.tier.n:'keine',x.tier?pbN2(x.tier.f)+' · '+x.tier.o+'/'+x.tier.m+' %':'bis Stufe '+t3.n+': '+x.miss,{sep:true,bad:!x.tier})
+      +pbTd(pfNum(x.ziel),x.tier?'Ziel Woche':'Ziel Stufe '+t3.n)
+      +pbTd(pfNum(x.fehlt),'fehlen noch')
+      +pbTd(x.noetig==null?'–':pfF1(x.noetig),x.rest>0?'je Std. bis Fr':'Woche vorbei',{bad:x.noetig!=null&&pbR1(x.noetig)>c.phNoetig})
+      +pbTd(pfNum(x.hoch),'Hochrechnung Fr',{sep:true})
+      +'<td style="padding:0 6px;height:58px;box-sizing:border-box;text-align:right;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden">'+phBadge(x.stat)+'</td></tr>';});
+  var O=0,H=0,FN=0,FD=0,MY=0,Q=0,Z=0,F=0,HO=0;R.forEach(function(x){O+=x.k.opt;H+=x.h;FN+=x.k.fN;FD+=x.k.fD;MY+=x.k.my;Q+=x.k.yes+x.k.sy+x.k.my;Z+=x.ziel;F+=x.fehlt;HO+=x.hoch;});
+  var top='border-top:2px solid #3A3632;',o={top:top,bg:'#E4DFD6',bold:true};
+  s+='<tr class="pf-sum"><td style="padding:0 6px;height:58px;box-sizing:border-box;text-align:left;vertical-align:middle;border-bottom:1px solid #E6E0D6;white-space:nowrap;overflow:hidden;'+top+'background:#E4DFD6"><div style="font-weight:700;font-size:12.5px">Σ Summe</div><div style="font-size:10.5px;color:#8A8078;margin-top:2px">'+R.length+(R.length===1?' Agent':' Agents')+' · '+lab.split(' · ')[0]+'</div></td>'
+    +pbTd(pfNum(O),pfF1(H)+' Std.',o)+pbTd(H>0?pfF1(O/H):'–','Opt./Std.',Object.assign({sep:true},o))+pbTd(p0(FD>0?FN/FD*100:null),pfNum(FN)+'/'+pfNum(FD),o)+pbTd(p0(Q>0?MY/Q*100:null),pfNum(MY)+'/'+pfNum(Q),o)
+    +pbTd('','',Object.assign({sep:true},o))+pbTd(pfNum(Z),'Ziele gesamt',o)+pbTd(pfNum(F),'fehlen noch',o)+pbTd('','',o)+pbTd(pfNum(HO),'Hochrechnung Fr',Object.assign({sep:true},o))
+    +'<td style="border-bottom:1px solid #E6E0D6;'+top+'background:#E4DFD6"></td></tr>';
   return s+'</tbody></table></div>';}
