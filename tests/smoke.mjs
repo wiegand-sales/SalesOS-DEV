@@ -88,14 +88,42 @@ await step("closeEmpSetModal()");
 
 // 4) Performance-Tabelle: Akt./Std. wird gegen das Ziel geprüft
 await step("selectWiegandSub('overview')");
-const red = await page.evaluate("Array.from(document.querySelectorAll('td')).filter(td=>(td.getAttribute('onmouseenter')||'').indexOf('Akt./Std.')>=0).slice(0,3).map(td=>td.style.color)");
-check('Performance: Akt./Std. unter Ziel ist rot', red.length > 0 && red.every(c => c.includes('red')), red.join(','));
+const red = await page.evaluate("Array.from(document.querySelectorAll('td')).filter(td=>(td.getAttribute('onmouseenter')||'').indexOf('Akt./Std.')>=0).slice(0,3).map(td=>td.className)");
+check('Performance: Akt./Std. unter Ziel ist markiert', red.length > 0 && red.every(c => c.includes('pf-bad')), red.join(','));
 
 // 5) Namensklick öffnet das Popup, Ansicht bleibt
 const nm = await page.$('td[onclick^="openPerfPopup"]');
 if (nm) { await nm.click(); await page.waitForTimeout(200); }
 check('Performance: Namensklick öffnet das Popup', await page.evaluate("!document.getElementById('perfPopModal').classList.contains('hidden')&&view==='team'"));
 await step("closeModal('perfPopModal')");
+// 5b) Box „Performance“ (02.12.2026): feste Zahlen aus den Testdaten, Vormonat, Ansicht Einzeln / Monat
+const pf = await page.evaluate(`(function(){var r={},vm=new Date(today().slice(0,8)+'01T00:00:00Z');vm.setUTCMonth(vm.getUTCMonth()-1);var mb=monthBoundsUTC(vm.toISOString().slice(0,10),0);overviewSelectedIds=null;overviewDisplayMode='individual';overviewPerfSortKey=null;overviewPerfBoxOpen=true;
+  overviewPerfGroup='month';overviewFromDate=mb.from;overviewToDate=mb.to;selectWiegandSub('overview');
+  var rows=[].slice.call(document.querySelectorAll('.pf-tbl tbody tr')),txt=function(tr,i){return tr.children[i].firstElementChild?tr.children[i].firstElementChild.textContent:'';};
+  var e1=rows.filter(function(tr){var d=tr.querySelector('td div[title]');return d&&d.getAttribute('title')==='MA 1';})[0],P=(performance.e1||[]).filter(function(x){return x.date>=mb.from&&x.date<=mb.to;});
+  var so=0,sn=0;P.forEach(function(x){so+=x.convOEM;sn+=x.notSuccessful;});r.crFokus=!!e1&&txt(e1,11)===Math.round(so/(so+sn)*100)+' %';
+  var sum=document.querySelector('.pf-tbl tr.pf-sum'),avg=document.querySelector('.pf-tbl tr.pf-avg'),vis=activeOrRecentlyEndedEmployees().filter(function(e){return !e.isPureCoach;}),O=0,H=0;
+  vis.forEach(function(e){var L=(performance[e.id]||[]).filter(function(x){return x.date>=mb.from&&x.date<=mb.to;});if(!L.length)return;L.forEach(function(x){O+=x.optGesamt;});H+=perfHoursForDates(e,L.map(function(x){return x.date;}));});
+  r.sumOptStd=!!sum&&txt(sum,10)===pfF1(O/H);r.sumOptStdIst=sum?txt(sum,10)+' / '+pfF1(O/H):'';
+  r.avgQuoten=!!sum&&!!avg&&[3,4,5,6,7,8,10,11,12,13,14,15].every(function(i){return txt(sum,i)===txt(avg,i);});
+  r.trennlinien=getComputedStyle(document.querySelector('.pf-tbl thead th:nth-child(7)')).borderLeftStyle==='solid'&&document.querySelectorAll('.pf-tbl thead th').length===18;
+  // Markierung nur bei gepflegtem Ziel (CR Fokus von MA 1)
+  var e=employees[0],sv=e.provisionSettings,cell=function(){var tr=[].slice.call(document.querySelectorAll('.pf-tbl tbody tr')).filter(function(t){var d=t.querySelector('td div[title]');return d&&d.getAttribute('title')==='MA 1';})[0];return tr?tr.children[11].className:'?';};
+  e.provisionSettings={monat3plus:{aktivitaeten:20,crOem:100}};rerenderOverviewContext();r.mitZiel=cell().indexOf('pf-bad')>=0;
+  e.provisionSettings={monat3plus:{aktivitaeten:20,crOem:''}};rerenderOverviewContext();r.ohneZiel=cell().indexOf('pf-bad')<0;e.provisionSettings=sv;
+  // Unterzeilen in den Ø-Ansichten ohne lange Nachkommastellen
+  ['durchschnitt_mitarbeiter','durchschnitt_tag'].forEach(function(m){setOverviewDisplayMode(m);var bad=[].slice.call(document.querySelectorAll('.pf-tbl tbody td div:nth-child(2)')).map(function(d){return d.textContent;}).filter(function(t){return /\d[.,]\d{2,}/.test(t.replace(/\d{1,3}(\.\d{3})+/g,'0'));});r['rund_'+m]=bad.length===0;if(bad.length)r['rund_'+m+'_bsp']=bad[0];});
+  // Diagramm: Ø-Jahr-Linie, hinterlegter Zeitraum, Klick setzt den Tabellen-Zeitraum
+  var cd=window._overviewChartData;r.oJahr=!!cd&&cd.datasets.some(function(d){return d.label==='Ø Jahr';});r.band=!!cd&&!!cd.range;
+  overviewDisplayMode='individual';overviewFromDate=null;overviewToDate=null;rerenderOverviewContext();return r;})()`);
+check('Performance-Box: CR Fokus = Σ OEM / (Σ OEM + Σ NEF)', pf.crFokus, JSON.stringify(pf));
+check('Performance-Box: Σ Opt./Std. = Σ Opt. / Σ Stunden', pf.sumOptStd, pf.sumOptStdIst);
+check('Performance-Box: Ø-Zeile Quoten = Σ-Quoten', pf.avgQuoten);
+check('Performance-Box: 18 Spalten, Trennlinie vor OEM', pf.trennlinien);
+check('Performance-Box: Markierung nur bei gepflegtem Ziel', pf.mitZiel && pf.ohneZiel, JSON.stringify({mit:pf.mitZiel,ohne:pf.ohneZiel}));
+check('Performance-Box: Unterzeilen in Ø-Ansichten gerundet', pf.rund_durchschnitt_mitarbeiter && pf.rund_durchschnitt_tag, JSON.stringify(pf));
+check('Performance-Box: Diagramm mit Ø Jahr und hinterlegtem Zeitraum', pf.oJahr && pf.band);
+
 
 // 6) Browser-Zurück springt in die vorherige Maske
 for (const s of ["selectDashboard()", "selectWiegandSub('overview')", "selectEmp('e1')"]) await step(s);
@@ -422,10 +450,10 @@ check('B1: CR aus Rohzahlen (Benchmark, Bestwert, Meilenstein, Ziel, Impact, Tea
 
 // B2: Diagramm-Auswahl „Onboarding“ ohne VLC
 const b2 = await page.evaluate(`(function(){var v=employees.find(function(e){return e.role==='VLC';}),sv=v.phase;v.phase='Onboarding';
-  selectWiegandSub('overview');setOverviewChartMetric('margeGesamt');setOverviewChartEmp('group:Onboarding');
-  var d=window._overviewChartData.datasets[0].data,i=d.map(function(x,j){return x!=null?j:-1;}).filter(function(j){return j>=0;}).pop(),w=buildChartPeriods(overviewChartGroup,+today().slice(0,4))[i];
+  overviewSelectedIds=null;selectWiegandSub('overview');setOverviewChartMetric('margeGesamt');setOverviewTeamGroup(employees.map(function(e){return e.id;}),'OB');
+  var d=window._overviewChartData.datasets[0].data,i=d.map(function(x,j){return x!=null?j:-1;}).filter(function(j){return j>=0;}).pop(),w=perfChartPeriods(overviewPerfGroup,+today().slice(0,4))[i];
   var ob=employees.filter(function(e){return e.phase==='Onboarding'&&e.role!=='VLC';}),soll=chartSumsForRange(ob,w.from,w.to).margeGes;
-  var ist=d[i];v.phase=sv;setOverviewChartEmp('');return ist===soll?'ok':ist+'≠'+soll;})()`);
+  var ist=d[i];v.phase=sv;overviewSelectedIds=null;return ist===soll?'ok':ist+'≠'+soll;})()`);
 check('B2: Diagramm „Onboarding“ ohne VLC', b2 === 'ok', b2);
 // B3: Warnungen am persönlichen Ziel, nicht am Team-Durchschnitt
 const b3 = await page.evaluate(`(function(){var sv=window.empTargets,kv=KPI_TARGETS.crOEM.val,r=[];

@@ -85,7 +85,8 @@ var overviewPerfSortKey=null; // aktuell aktive Sortierspalte der Performance-Ta
 var overviewPerfSortDir='asc'; // 'asc' | 'desc'
 var overviewFromDate=null; // Von-Datum (Overview Performance-Tabelle), null = Standard (Monatsanfang)
 var overviewChartMetric='margeGesamt';
-var overviewChartGroup='week'; // 'day' | 'week' | 'month' - X-Achsen-Granularitaet des Performance-Trend-Charts
+var overviewChartGroup='month'; // 'day' | 'week' | 'month' – folgt overviewPerfGroup (ein Schalter für Diagramm und Tabelle)
+var overviewPerfBoxOpen=true; // Box „Performance“ auf/zu (wie Telefonate)
 var empChartMetric='margeGesamt'; // eigenstaendiger Zustand fuer das Mitarbeiter-Performance-Diagramm
 var empChartGroup='day';
 var overviewChartEmpId=null; // null = Team (alle aktiven Mitarbeiter), sonst employee-id
