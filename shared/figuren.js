@@ -10,6 +10,7 @@ function kidShade(hex,f){var n=parseInt(String(hex||'#888888').slice(1),16),r=(n
 function kidSvg(o){o=o||{};var girl=o.g==='w',sk=KID_SKIN[o.skin]||KID_SKIN.hell,sh=o.shirt||'#F2884F',hs=o.hair||(girl?'zopf':'kurz'),g='kd'+(++KID_N);
   var hcK=o.hc||((o.skin==='dunkel'||o.skin==='mittel')?'schwarz':'braun'),hc=KID_HC[hcK]||KID_HC.braun,h1=hc[0],h2=hc[1];
   var unten=o.unten||(girl?'rock':'hose'),hose=o.hose||(unten==='rock'?sh:'#3E5C8A'),schuh=o.schuh||(girl?'#C84B4B':'#7A4A2A'),eyeC=KID_EYE[o.eye]||KID_EYE.braun,hut=o.hut||'keine';
+  if(o.xhat&&hut!=='kopftuch')hut='keine'; // Weihnachten: Weihnachtsmütze statt Kopfbedeckung (Kopftuch bleibt, Mütze kommt darüber)
   var d='<defs><radialGradient id="'+g+'s" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="'+sk[0]+'"/><stop offset="1" stop-color="'+sk[1]+'"/></radialGradient>'
     +'<linearGradient id="'+g+'t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+kidShade(sh,1.08)+'"/><stop offset="1" stop-color="'+kidShade(sh,.82)+'"/></linearGradient>'
     +'<linearGradient id="'+g+'p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+kidShade(hose,1.05)+'"/><stop offset="1" stop-color="'+kidShade(hose,.8)+'"/></linearGradient>'
@@ -70,6 +71,8 @@ function kidSvg(o){o=o||{};var girl=o.g==='w',sk=KID_SKIN[o.skin]||KID_SKIN.hell
   else if(o.brille==='eckig')he+='<g stroke="#1d1c1a" stroke-width="2.2" fill="none"><rect x="38" y="52" width="21" height="16" rx="4"/><rect x="61" y="52" width="21" height="16" rx="4"/><path d="M59 59 L61 59"/></g>';
   // Headset
   if(o.headset)he+='<path d="M30 58 Q30 22 60 22 Q90 22 90 58" stroke="#2a2a2a" stroke-width="4" fill="none"/><rect x="25" y="51" width="11" height="16" rx="4" fill="#2a2a2a"/><rect x="84" y="51" width="11" height="16" rx="4" fill="#2a2a2a"/><path d="M31 66 Q34 82 50 82" stroke="#2a2a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="51" cy="82" r="3.4" fill="#2a2a2a"/>';
+  // Weihnachtsmütze (nur Live-Ansicht mit aktivem Theme)
+  if(o.xhat)he+='<g transform="translate(24 -21) rotate(-8 36 57)"><path d="M10 54 C10 32 24 12 46 9 C62 7 74 16 73 32 C70 27 63 25 58 29 C55 36 58 46 62 54 Z" fill="#D93A3A"/><path d="M46 9 C62 7 74 16 73 32 C70 27 63 25 58 29 C52 22 50 14 46 9 Z" fill="#8E1622" opacity=".55"/><g fill="#fff"><rect x="5" y="50" width="62" height="14" rx="7"/><circle cx="10" cy="57" r="7"/><circle cx="20" cy="54" r="6.5"/><circle cx="31" cy="55" r="7"/><circle cx="42" cy="54" r="6.5"/><circle cx="53" cy="55" r="7"/><circle cx="62" cy="57" r="6.5"/><circle cx="73" cy="38" r="8"/><circle cx="67" cy="35" r="5"/><circle cx="79" cy="35" r="5"/><circle cx="73" cy="45" r="5"/></g></g>';
   return '<svg viewBox="0 0 120 240">'+d+back+body+he+arm('ar1',42)+'</svg>';}
 // Vorbelegung: Mädchen-Namen, Hautfarbe/Haare, Shirtfarbe je Person
 var KID_SHIRTS=['#F2884F','#6BA8A0','#F2C14E','#8C7BD6','#E2603C','#5B9BD5','#C23B66','#7FB069','#D98E5B','#4E8C84'];
