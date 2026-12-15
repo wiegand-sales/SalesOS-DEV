@@ -388,8 +388,8 @@ body.xmas #wk .pb i::after,body.xmas #wk .hb .tr i::after{content:'';position:ab
 </head>
 <body>
 <div id="stage"></div>
-<script src="config.js?v=20261215b"></script>
-<script src="shared/figuren.js?v=20261215b"></script>
+<script src="config.js?v=20261215c"></script>
+<script src="shared/figuren.js?v=20261215c"></script>
 <script>
 (function(){
   var Q=new URLSearchParams(location.search);
@@ -559,8 +559,8 @@ body.xmas #wk .pb i::after,body.xmas #wk .hb .tr i::after{content:'';position:ab
   function xFree(){return !CEL_ON&&!FX_ON&&!PHMODE&&!stage.querySelector('#t3,#wk,#cel,#slt,.xsanta,.xrud');}
   function xSnow(on){var s=document.getElementById('xsnow');if(!s||on===XS.snow)return;XS.snow=on;clearTimeout(XS.offT);
     if(on){s.classList.add('vis');void s.offsetWidth;s.classList.add('on');}else{s.classList.remove('on');XS.offT=setTimeout(function(){if(!XS.snow)s.classList.remove('vis');},4200);}}
-  function xSanta(){var e=document.createElement('div');e.className='xsanta';e.setAttribute('aria-hidden','true');e.innerHTML=XSANTA;stage.appendChild(e);setTimeout(function(){e.remove();},9300);}
-  function xRudolf(){var e=document.createElement('div');e.className='xrud';e.setAttribute('aria-hidden','true');e.innerHTML='<div>'+XRUD+'</div>';stage.appendChild(e);setTimeout(function(){e.remove();},8300);}
+  function xSanta(){var e=document.createElement('div');e.className='xsanta';e.setAttribute('aria-hidden','true');e.innerHTML=XSANTA;e.dataset.t0=Date.now();stage.appendChild(e);setTimeout(function(){e.remove();},9300);}
+  function xRudolf(){var e=document.createElement('div');e.className='xrud';e.setAttribute('aria-hidden','true');e.innerHTML='<div>'+XRUD+'</div>';e.dataset.t0=Date.now();stage.appendChild(e);setTimeout(function(){e.remove();},8300);}
   // Popup-Schmuck: Schneekante oben, Schneedecke mit Kugeln unten, Tannen in den Ecken, Schneefall statt Konfetti
   var XEDGE='<svg aria-hidden="true" viewBox="0 0 1260 40" preserveAspectRatio="none" style="left:0;top:0;width:100%;height:30px;filter:drop-shadow(0 3px 3px rgba(120,100,80,.15))"><path d="M0 0 L1260 0 L1260 18 C1200 30 1130 26 1060 16 S940 4 860 16 S720 32 640 18 S500 4 420 16 S280 30 200 18 S60 8 0 20 Z" fill="#fff"/></svg>';
   function xBlanket(h,col,sh){return '<svg aria-hidden="true" viewBox="0 0 1260 90" preserveAspectRatio="none" style="left:0;bottom:0;width:100%;height:'+h+'px'+(sh?';filter:drop-shadow(0 -3px 6px rgba(120,100,80,.15))':'')+'"><path d="M0 46 C100 22 200 30 300 44 S500 68 620 50 S840 20 960 40 S1160 62 1260 36 L1260 90 L0 90 Z" fill="'+col+'"/></svg>';}
@@ -651,7 +651,8 @@ body.xmas #wk .pb i::after,body.xmas #wk .hb .tr i::after{content:'';position:ab
       T.f+=f;T.fd+=fd;T.my+=my;T.ysm+=ysm;
       if(a.ganz||(e.start_date&&e.start_date>onbAb))return;
       var pl=plannedHours(e,t);if(a.halb)pl*=0.5;if(!pl)return;var el=Math.min(elapsedAt(e,t,refMin),pl);if(el<1)return;
-      var o=q('oem_gesamt')+q('ups_yes')+q('wka_gesamt_yes'),r={e:e,opt:o,oph:o/el,soll:zOf({e:e},'oph',OPH)*el,marge:q('marge'),crF:fd>0?f/fd*100:null,crMY:ysm>0?my/ysm*100:null};
+      var o=q('oem_gesamt')+q('ups_yes')+q('wka_gesamt_yes');if(o<2)return; // nur wer mehr als eine Optimierung hat
+      var r={e:e,opt:o,oph:o/el,soll:zOf({e:e},'oph',OPH)*el,marge:q('marge'),crF:fd>0?f/fd*100:null,crMY:ysm>0?my/ysm*100:null};
       if(!best||r.oph<best.oph||(r.oph===best.oph&&r.opt<best.opt))best=r;});
     if(best){best.tF=T.fd>0?T.f/T.fd*100:null;best.tMY=T.ysm>0?T.my/T.ysm*100:null;}
     return best;}
@@ -669,7 +670,7 @@ body.xmas #wk .pb i::after,body.xmas #wk .hb .tr i::after{content:'';position:ab
       +'<div class="sls">Noch '+x+' Optimierung'+(x===1?'':'en')+' bis zur Soll-Linie. Hol sie dir, sonst steht der Baum bald in Unterhose da!</div></div>'
       +'<svg class="slsn" viewBox="0 0 1920 60" preserveAspectRatio="none"><path d="M0 30 C200 14 400 24 640 30 S1100 16 1400 26 S1760 34 1920 20 L1920 60 L0 60 Z" fill="#fff" opacity=".9"/></svg>'
       +'<div class="slb"><div class="slw">'+SL_TREE+'</div></div><div class="sld">'+SL_DROPS+'</div>';
-    stage.appendChild(el);setTimeout(function(){el.remove();},60000);return 60300;}
+    el.dataset.t0=Date.now();stage.appendChild(el);setTimeout(function(){el.remove();},60000);return 60300;}
   function typeName(el,txt,ms,done){var i=0;el.innerHTML='<i></i>';var iv=setInterval(function(){i++;el.innerHTML=esc(txt.slice(0,i))+'<i></i>';if(i>=txt.length){clearInterval(iv);setTimeout(function(){el.innerHTML=esc(txt);if(done)done();},500);}},ms);}
   // Figur (eigene, schlichte Zeichnung im Board-Stil)
   var MAN_SVG='<svg viewBox="0 0 120 240"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9773F"/><stop offset=".5" stop-color="#DE5A5E"/><stop offset="1" stop-color="#C23B66"/></linearGradient></defs>'
@@ -861,7 +862,7 @@ body.xmas #wk .pb i::after,body.xmas #wk .hb .tr i::after{content:'';position:ab
         card.appendChild(c);setTimeout(function(){c.classList.add('on');},300);
       };};
   }
-  var ZP_DEF={dori:{on:true,t:'11:45'},top3:{on:true,t:'17:00',min:2},do:{on:true,t:'14:00',wd:4,min:5},fr:{on:true,t:'09:00',wd:5,min:2},woche:{on:true,t:'12:00',bis:'12:30'},monat:{on:true,t:'12:30',bis:'13:00'},sl1:{on:true,t:'09:55'},sl2:{on:true,t:'15:45'}};
+  var ZP_DEF={dori:{on:true,t:'11:45'},top3:{on:true,t:'17:00',min:2},do:{on:true,t:'14:00',wd:4,min:5},fr:{on:true,t:'09:00',wd:5,min:2},woche:{on:true,t:'12:00',bis:'12:30'},monat:{on:true,t:'12:30',bis:'13:00'},sl1:{on:true,t:'10:10'},sl2:{on:true,t:'15:45'}};
   function zp(k){var c={};try{c=typeof D.config==='string'?JSON.parse(D.config||'{}'):(D.config||{});}catch(e){c={};}var z=(c&&c.zeitplan&&c.zeitplan[k])||{};var o={};Object.keys(ZP_DEF[k]).forEach(function(x){o[x]=z[x]!=null&&z[x]!==''?z[x]:ZP_DEF[k][x];});return o;}
   function zpMin(k){var p=String(zp(k).t||'').split(':');return (+p[0])*60+(+p[1]||0);}
   function zpDue(k,d){var z=zp(k),m=d.getHours()*60+d.getMinutes(),s=zpMin(k);if(!z.on)return false;if(z.wd!=null&&+z.wd!==d.getDay())return false;return m>=s&&m<s+5;}
@@ -1187,7 +1188,8 @@ body.xmas #wk .pb i::after,body.xmas #wk .hb .tr i::after{content:'';position:ab
     h+='</div></div>';
     var old=fresh&&RANK?snapCols():null,ups=fresh?rankUps(rows,t):[];
     var keep=[].slice.call(stage.children).filter(function(n){return !n.classList||!n.classList.contains('tv');}),blurOn=!!stage.querySelector('#t3dim');
-    stage.innerHTML=h;keep.forEach(function(n){stage.appendChild(n);});if(blurOn){var tvn=stage.querySelector('.tv');if(tvn)tvn.classList.add('blur');}
+    stage.innerHTML=h;keep.forEach(function(n){stage.appendChild(n);/* CSS-Animationen starten beim Wiedereinhängen neu: an die gelaufene Zeit zurücksetzen */
+      if(n.dataset&&n.dataset.t0&&n.getAnimations){var ms=Date.now()-(+n.dataset.t0);n.getAnimations({subtree:true}).forEach(function(a){try{a.currentTime=ms;}catch(x){}});}});if(blurOn){var tvn=stage.querySelector('.tv');if(tvn)tvn.classList.add('blur');}
     tagCols(rows);LASTROWS=rows;if(END)setTimeout(endUpdate,50);
     // Wochenstand je Agent: bisher (Mo bis heute) und Wochenziel = Optimierungen je Std. × Arbeitsstunden der Woche
     // (vergangene Tage nur, wenn es Zahlen gibt – Urlaub/Krank ohne Zahlen senkt das Ziel; heute/kommende Tage ohne eingetragene Abwesenheit)
