@@ -448,7 +448,7 @@ var FIG_KEYS=[['g','sel'],['s','sel'],['h','sel'],['c','col'],['hc','sel'],['eye
 
 // ── Zeitplan der Popups auf den Fernsehern ──
 var ZPB={msg:''};
-var ZPB_DEF={dori:{on:true,t:'11:45'},top3:{on:true,t:'17:00',min:2},do:{on:true,t:'14:00',wd:4,min:5},fr:{on:true,t:'09:00',wd:5,min:2},woche:{on:true,t:'12:00',bis:'12:30'},monat:{on:true,t:'12:30',bis:'13:00'},sl1:{on:true,t:'11:45'},sl2:{on:true,t:'15:45'}};
+var ZPB_DEF={dori:{on:true,t:'11:45'},top3:{on:true,t:'17:00',min:2},do:{on:true,t:'14:00',wd:4,min:5},fr:{on:true,t:'09:00',wd:5,min:2},woche:{on:true,t:'12:00',bis:'12:30'},monat:{on:true,t:'12:30',bis:'13:00'},sl1:{on:true,t:'09:55'},sl2:{on:true,t:'15:45'}};
 var ZPB_ROWS=[['woche','Wochenansicht','alle Werte von Montag bis heute · Popup beim Wechsel',false],['monat','Monatsansicht','alle Werte vom 1. bis heute, mit CR TW und CR SY/MY · Popup beim Wechsel, danach zurück zum Tag',false],['dori','Dori besucht den Letztplatzierten','geht zur Säule mit den wenigsten Optimierungen, rüttelt, bringt einen Tequila',false],
   ['top3','Top 3 des Tages','Treppchen, danach der Margen-Champion',true],
   ['do','Ausgleichstag am Freitag','wer höchstens 20 Optimierungen vom Wochenziel entfernt ist',true],
