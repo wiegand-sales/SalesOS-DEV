@@ -241,9 +241,9 @@ function zpbHtml(){var adm=currentUserRole==='admin',dis=adm?'':' disabled';
     h+='<div style="display:grid;grid-template-columns:60px minmax(0,1fr) 140px 120px 110px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--border)">'
       +'<label style="display:flex;align-items:center"><input type="checkbox" id="zp_on_'+k+'"'+(z.on?' checked':'')+dis+' style="width:18px;height:18px"></label>'
       +'<div style="min-width:0"><b style="font-size:13px">'+r[1]+'</b><div class="kal-note">'+r[2]+'</div></div>'
-      +(k==='do'||k==='fr'?'<select id="zp_wd_'+k+'"'+dis+' style="'+inp+'">'+WD.map(function(w){return '<option value="'+w[0]+'"'+(String(z.wd==null?'':z.wd)===w[0]?' selected':'')+'>'+w[1]+'</option>';}).join('')+'</select>':'<span class="kal-note">täglich</span>')
+      +(k==='do'||k==='fr'?'<select id="zp_wd_'+k+'"'+dis+' style="'+inp+'">'+WD.map(function(w){return '<option value="'+w[0]+'"'+(String(z.wd==null?'':z.wd)===w[0]?' selected':'')+'>'+w[1]+'</option>';}).join('')+'</select>':'<span class="kal-note">'+(k==='sl1'||k==='sl2'?'Mo–Fr':'täglich')+'</span>')
       +'<input type="time" id="zp_t_'+k+'" value="'+esc(z.t)+'"'+dis+' style="'+inp+'">'
-      +(r[3]?'<input type="number" min="1" id="zp_min_'+k+'" value="'+(z.min||2)+'"'+dis+' style="'+inp+';width:80px">':(k==='woche'||k==='monat'?'<label class="kal-note" style="display:flex;flex-direction:column;gap:2px">bis<input type="time" id="zp_bis_'+k+'" value="'+esc(z.bis||'13:00')+'"'+dis+' style="'+inp+'"></label>':'<span class="kal-note">ca. 17 Sek.</span>'))+'</div>';});
+      +(r[3]?'<input type="number" min="1" id="zp_min_'+k+'" value="'+(z.min||2)+'"'+dis+' style="'+inp+';width:80px">':(k==='woche'||k==='monat'?'<label class="kal-note" style="display:flex;flex-direction:column;gap:2px">bis<input type="time" id="zp_bis_'+k+'" value="'+esc(z.bis||'13:00')+'"'+dis+' style="'+inp+'"></label>':'<span class="kal-note">'+(k==='sl1'||k==='sl2'?'60 Sek.':'ca. 17 Sek.')+'</span>'))+'</div>';});
   h+=(ZPB.msg?'<div class="kal-note" style="margin-top:10px;color:var(--text)">'+esc(ZPB.msg)+'</div>':'')+'</div>';return h;}
 
 // ── Persönliche KPI-Ziele für die Live-Ansicht (Fernseher sehen keine Provisionsdaten) ──
